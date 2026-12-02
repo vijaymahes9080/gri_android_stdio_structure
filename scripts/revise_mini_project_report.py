@@ -755,6 +755,10 @@ def build_software_description(doc):
         "SeedDataService and OfficialCatalogService hydrate bundled JSON catalogs (8 Schools, 30+ departments, 309 routes, 595+ document records, "
         "and bus timetables) directly into memory. Simultaneously, LocalDataStoreService persists mutable state—attendance marks, circular "
         "read-states, submitted grievances, theme settings, and pending activity logs—inside SharedPreferences (^2.3.2) so data survives app restarts."))
+    elems.append(add_p(doc,
+        "Whenever network connectivity is restored, GriProvider triggers background reconciliation: locally queued activity logs drain to "
+        "Supabase, and OfficialWebSyncService refreshes live circulars without overwriting user-specific read states or locally marked roll-call "
+        "entries. In SettingsScreen, users can also inspect cache status or execute a confirmed Reset Vault Data action to restore baseline seed state."))
 
     elems.append(add_h3(doc, "4.3.7 Cryptographic QR & Document Certification (qr_flutter ^4.1.0)"))
     elems.append(add_p(doc,
@@ -762,12 +766,18 @@ def build_software_description(doc):
         "the statutory >= 75% aggregate attendance threshold, HallTicketModal generates an ISO/IEC 18004-compliant vector QR code encoding the "
         "registration number, examination center code, and e-SANAD verification token. OfficialDocumentCenterScreen also validates certificate "
         "codes against registered digests, explicitly refusing fabricated or unregistered verification codes."))
+    elems.append(add_p(doc,
+        "Because QrImageView renders vector modules directly on the Skia/Impeller canvas without downloading external raster images, hall tickets "
+        "remain scannable even when the student's phone is completely offline at the examination hall entrance."))
 
     elems.append(add_h3(doc, "4.3.8 On-Device AI & Grounded Retrieval (GRI-Sahayak)"))
     elems.append(add_p(doc,
         "SahayakKnowledgeEngine and OfficialRagService implement an on-device Retrieval-Augmented Generation (RAG) pipeline without external "
         "paid LLM dependencies. Student queries pass through a prompt-injection guard, match against indexed institutional regulations, admissions "
         "rules, fee schedules, and campus contacts, and return grounded responses tagged with confidence scores and clickable source citations."))
+    elems.append(add_p(doc,
+        "In AskGriAiScreen, each response renders a grounding badge and source chip list so students and faculty can inspect the exact university "
+        "circular or departmental record backing the answer."))
 
     elems.append(add_h3(doc, "4.3.9 Telegram Bot API & Activity Telemetry"))
     elems.append(add_p(doc,
@@ -775,6 +785,9 @@ def build_software_description(doc):
         "telegram_link_tokens. Users manage two-way message history and notification channel preferences in TelegramIntegrationScreen. "
         "ActivityLoggingService records authentication, role-switching, and bot events, automatically redacting passwords before queuing "
         "offline telemetry to SharedPreferences and draining logs to Supabase app_activity_logs."))
+    elems.append(add_p(doc,
+        "Role-based gating inside Telegram mirrors the app's AccountStatus rules: unauthenticated Telegram users can only invoke public help "
+        "commands, whereas verified /login sessions unlock student attendance summaries, circular feeds, and faculty/admin notices."))
 
     elems.append(add_h3(doc, "4.3.10 Networking, Notifications, Formatting & Testing Toolchain"))
     elems.append(add_p(doc,
@@ -782,6 +795,10 @@ def build_software_description(doc):
         "url_launcher (^6.3.0) for deep linking to Samarth ERP, DigiLocker APAAR, and PDFs, flutter_local_notifications (17.2.3) for on-device "
         "circular alerts, and intl (^0.19.0) for localized date/time formatting. Code quality and verification rely on flutter_lints (^4.0.0) "
         "for static analysis and flutter_test for automated unit, widget, and integration testing (112 test cases across 9 test suites)."))
+    elems.append(add_p(doc,
+        "The project's automated test suite spans nine dedicated files in test/: activity_logging_service_test.dart, design_system_test.dart, "
+        "integrity_and_intelligence_test.dart, models_and_resources_test.dart, rollcall_and_authorization_test.dart, "
+        "telegram_integration_screen_test.dart, telegram_service_and_models_test.dart, verified_content_test.dart, and widget_test.dart."))
     elems.append(add_p(doc,
         "Table 4.3 summarizes the complete software environment, package versions, and architectural roles verified against pubspec.yaml and "
         "the project's Gradle build files."))
