@@ -584,16 +584,15 @@ def build_chapter_7(doc):
     elems.append(add_h2(doc, "7.1 Introduction"))
     elems.append(add_p(doc,
         "System testing verifies that the GRI Official Mobile Application Portal satisfies its functional, security, and usability specifications "
-        "under both automated test harnesses and physical Android hardware execution."))
+        "under both automated test harnesses and physical Android hardware execution. Rather than relying on superficial manual checks, "
+        "verification is structured around four focused testing methodologies—Unit Testing, Integration Testing, User Interface & Design System "
+        "Testing, and System & Device Compatibility Testing—backed by 112 automated test cases and live Samsung Galaxy A15 deployment."))
 
-    elems.append(add_h2(doc, "7.2 Testing Objectives"))
+    elems.append(add_h2(doc, "7.2 Testing Objectives & Environment"))
     elems.append(add_p(doc,
         "Testing aimed to: (1) confirm zero static analysis or type-safety defects; (2) validate state persistence across app restarts; "
         "(3) verify the 75% attendance gate for hall tickets and e-SANAD certificate verification; (4) confirm role-based authorization boundaries; "
-        "and (5) validate UI layout, top bar legibility, and release APK execution on physical Android hardware."))
-
-    elems.append(add_h2(doc, "7.3 Testing Environment"))
-    elems.append(add_p(doc,
+        "and (5) validate UI layout, top bar legibility, and release APK execution on physical Android hardware. "
         "Automated static analysis and unit/widget tests ran on Windows 11 (x64) using Flutter 3.x / Dart ^3.5.0 with flutter_test and "
         "SharedPreferences.setMockInitialValues. Physical device testing ran on a Samsung Galaxy A15 (model SM A156E, device ID RZCX2175PPX, "
         "Android 17 / API 37, arm64) running the compiled 130.9 MB release APK (app-release.apk)."))
@@ -601,69 +600,63 @@ def build_chapter_7(doc):
     elems.extend(add_figure(doc, "7_1_stlc.png",
                             "Figure 7.1: Software Testing Life Cycle (STLC) — GRI Mobile Portal", width_in=5.8))
 
-    elems.append(add_h2(doc, "7.4 Unit Testing"))
+    elems.append(add_h2(doc, "7.3 Unit Testing"))
     elems.append(add_p(doc,
-        "Unit tests in test/models_and_resources_test.dart, test/activity_logging_service_test.dart, and test/telegram_service_and_models_test.dart "
-        "verify JSON serialization, password redaction in ActivityLoggingService, offline log queuing, and Telegram link-token generation."))
+        "Unit testing isolates individual data models, utility calculations, and service classes to verify deterministic behaviour without UI "
+        "overhead. Three dedicated suites—test/models_and_resources_test.dart, test/activity_logging_service_test.dart, and "
+        "test/telegram_service_and_models_test.dart—validate core domain invariants before higher-level integration runs."))
+    elems.append(add_p(doc,
+        "In AppActivityLog and ActivityLoggingService tests, every log entry is verified to serialize cleanly to Map and JSON formats, redact "
+        "sensitive credentials (such as /login passwords) before storage, and queue events offline in SharedPreferences when cloud connectivity "
+        "is unavailable. In Telegram service tests, deep-link token generation is verified to produce well-formed https://t.me/Gandhigram_rural_institutebot?start=link_ "
+        "URLs, while UserModel and AcademicModels tests confirm attendance percentage arithmetic and role-permission lookups."))
 
-    elems.append(add_h2(doc, "7.5 Integration Testing"))
+    elems.append(add_h2(doc, "7.4 Integration Testing"))
     elems.append(add_p(doc,
-        "Integration suites in test/integrity_and_intelligence_test.dart and test/rollcall_and_authorization_test.dart test multi-step workflows "
-        "across GriProvider, LocalDataStoreService, DocumentCertificationService, and SahayakKnowledgeEngine—confirming that attendance marks, "
-        "published circulars, and circular read-states survive simulated app restarts."))
-
-    elems.append(add_h2(doc, "7.6 Functional Testing"))
+        "Integration testing validates end-to-end interactions across GriProvider, LocalDataStoreService, DocumentCertificationService, "
+        "SahayakKnowledgeEngine, and OfficialCatalogService. Implemented in test/integrity_and_intelligence_test.dart, "
+        "test/rollcall_and_authorization_test.dart, and test/verified_content_test.dart, these tests exercise real multi-step institutional workflows."))
     elems.append(add_p(doc,
-        "Functional tests verify the 75% attendance eligibility gate, grievance submission counter increments, role switching, and institutional "
-        "vault data reset with confirmation dialogs."))
+        "Restart-safety suites simulate full application restarts by re-instantiating GriProvider against persisted SharedPreferences storage, "
+        "confirming that marked student attendance, admin-published circulars, and circular read-states survive across restarts and source refreshes. "
+        "Authorization and eligibility suites verify that unapproved accounts remain gated behind ApplicationStatusScreen, hall tickets strictly "
+        "enforce the 75% attendance threshold, registered e-SANAD codes return AUTHENTIC while fabricated codes are explicitly refused, and "
+        "GRI-Sahayak AI refuses prompt-injection attempts while grounding answers in verified university records."))
 
     elems.extend(add_figure(doc, "7_2_system_testing_workflow.png",
                             "Figure 7.2: End-to-End System Testing Workflow", width_in=5.8))
 
-    elems.append(add_h2(doc, "7.7 System Testing"))
+    elems.append(add_h2(doc, "7.5 User Interface & Design System Testing"))
     elems.append(add_p(doc,
-        "End-to-end system testing validates the complete MainScaffold navigation shell, splash transition, top bar action routing, and "
-        "bilingual content rendering on physical hardware via ADB logcat and screenshot inspection."))
-
-    elems.append(add_h2(doc, "7.8 User Interface Testing"))
+        "User interface and accessibility testing is automated across test/widget_test.dart, test/design_system_test.dart, and "
+        "test/telegram_integration_screen_test.dart. Design system assertions verify that GriTypography assigns every text role across both light "
+        "and dark themes, enforces a strict 10px minimum legibility floor, and mirrors button, input, dialog, bottom-sheet, and navigation-bar "
+        "themes consistently. Shared primitives—including GriEmptyState, GriSectionHeader, and GriStatusBadge—are tested for Semantics labels "
+        "and reduced-motion compliance."))
     elems.append(add_p(doc,
-        "test/design_system_test.dart verifies typography geometry across light and dark themes, the 10px minimum legibility floor, component "
-        "themes, and shared primitives (GriEmptyState, GriSectionHeader, GriStatusBadge). During physical device inspection, a top bar "
-        "micro-scaling defect caused by FittedBox in GriTopBar was identified, fixed by removing FittedBox and compacting the role pill, and "
-        "re-verified via ADB screenshot."))
-
-    elems.append(add_h2(doc, "7.9 Database Testing"))
-    elems.append(add_p(doc,
-        "Local vault persistence was verified via restart-safe tests. Cloud PostgreSQL schema mappers and RLS hardening migrations exist in "
-        "supabase/migrations/, though live remote Supabase database stress testing was not executed in an isolated cloud environment."))
-
-    elems.append(add_h2(doc, "7.10 Authentication Testing"))
-    elems.append(add_p(doc,
-        "Authorization tests confirm that unapproved accounts cannot bypass pending-approval gates and that switching roles updates active "
-        "navigation tabs accurately."))
-
-    elems.append(add_h2(doc, "7.11 Security Testing"))
-    elems.append(add_p(doc,
-        "Security tests verify prompt-injection refusal in GRI-Sahayak, explicit rejection of fabricated document verification codes in "
-        "OfficialDocumentCenterScreen, and automatic redaction of passwords in ActivityLoggingService."))
+        "Widget tests pump full screens (HomeDashboardScreen, AboutGriHeritageScreen, GovernanceLeadershipScreen, SchoolsProgrammesHubScreen, "
+        "DocumentVaultScreen, NotificationsCenterScreen, SettingsScreen, TelegramIntegrationScreen, and GriSplashScreen) under 1080x2400 viewports "
+        "to confirm zero overflow errors and accurate state updates upon user taps. During physical device inspection, a top-bar micro-scaling "
+        "issue caused by FittedBox in GriTopBar was identified, resolved by removing FittedBox and compacting the role pill, and re-verified."))
 
     elems.extend(add_figure(doc, "7_3_testing_architecture.png",
                             "Figure 7.3: System Testing Architecture & Validation Layers", width_in=5.8))
 
-    elems.append(add_h2(doc, "7.12 Performance Testing"))
+    elems.append(add_h2(doc, "7.6 System & Device Compatibility Testing"))
     elems.append(add_p(doc,
-        "Release APK compilation (flutter build apk --release) produced a 130.9 MB binary with 98.4% MaterialIcons tree-shaking reduction. "
-        "ADB logcat on Samsung Galaxy A15 confirmed immediate SurfaceView frame rendering with zero runtime exceptions; formal multi-thousand "
-        "concurrent user load testing remains outside the local test scope."))
-
-    elems.append(add_h2(doc, "7.13 Compatibility Testing"))
+        "System and compatibility testing evaluates the complete compiled application on physical Android hardware. After achieving zero issues "
+        "in flutter analyze and 112/112 passing cases in flutter test, a signed release build (flutter build apk --release) was compiled, "
+        "producing a 130.9 MB binary with 98.4% MaterialIcons tree-shaking reduction."))
     elems.append(add_p(doc,
-        "The application was verified on physical arm64 hardware running Android 17 (API 37) and across automated 1080x2400 widget viewports."))
+        "The release APK was streamed via ADB onto a Samsung Galaxy A15 (SM A156E, Android 17 / API 37, arm64) and launched directly into "
+        "MainActivity. ADB logcat monitoring (PID 18316) confirmed immediate SurfaceView initialization, clean first-frame rendering, and zero "
+        "runtime exceptions, while ADB screenshots verified top-bar legibility and dashboard layout. Formal multi-thousand concurrent user load "
+        "testing against a live campus Supabase instance was not executed and is transparently recorded as NOT EXECUTED below."))
 
     elems.extend(add_figure(doc, "7_4_defect_lifecycle.png",
                             "Figure 7.4: Defect Life Cycle (Bug Tracking & Resolution Workflow)", width_in=5.8))
 
-    elems.append(add_h2(doc, "7.14 Test Cases and Results"))
+    elems.append(add_h2(doc, "7.7 Test Cases and Results"))
     elems.append(add_p(doc,
         "Table 7.1 summarizes the executed automated and physical-device test evidence, alongside honestly marked unexecuted external load checks:"))
     elems.extend(add_styled_table(
@@ -682,10 +675,11 @@ def build_chapter_7(doc):
         col_widths=[0.6, 1.0, 1.45, 1.25, 1.25, 0.75], font_size=8.3
     ))
 
-    elems.append(add_h2(doc, "7.15 Conclusion"))
+    elems.append(add_h2(doc, "7.8 Conclusion"))
     elems.append(add_p(doc,
-        "Automated verification (flutter analyze: 0 issues; flutter test: 112/112 passed) and physical Samsung Galaxy A15 deployment confirm "
-        "that all implemented client modules, offline persistence layers, security guards, and UI layouts operate reliably."))
+        "Across all four testing layers—Unit, Integration, UI/Design System, and Physical Device System Testing—automated verification "
+        "(flutter analyze: 0 issues; flutter test: 112/112 passed) and Samsung Galaxy A15 deployment confirm that all implemented client modules, "
+        "offline persistence layers, security guards, and UI layouts operate reliably."))
     return elems
 
 
