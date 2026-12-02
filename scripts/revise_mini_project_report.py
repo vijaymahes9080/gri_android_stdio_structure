@@ -659,6 +659,8 @@ def build_chapter_7(doc):
     elems.append(add_h2(doc, "7.7 Test Cases and Results"))
     elems.append(add_p(doc,
         "Table 7.1 summarizes the executed automated and physical-device test evidence, alongside honestly marked unexecuted external load checks:"))
+    elems.append(add_p(doc, "Table 7.1: System Test Case Execution Results",
+                       align=WD_ALIGN_PARAGRAPH.CENTER, size=10, bold=True, space_before=4, space_after=3, line_spacing=1.2))
     elems.extend(add_styled_table(
         doc,
         ["Test ID", "Module", "Test Scenario", "Expected Result", "Actual Result", "Status"],
@@ -796,6 +798,8 @@ def build_software_description(doc):
     elems.append(add_p(doc,
         "Table 4.3 summarizes the complete software environment, package versions, and architectural roles verified against pubspec.yaml and "
         "the project's Gradle build files."))
+    elems.append(add_p(doc, "Table 4.3: Software Component & Package Matrix",
+                       align=WD_ALIGN_PARAGRAPH.CENTER, size=10, bold=True, space_before=4, space_after=3, line_spacing=1.2))
 
     elems.extend(add_styled_table(
         doc,
@@ -900,6 +904,14 @@ def main():
     replace_range(doc, idx['CHAPTER 3'], idx['CHAPTER 4'], ch3)
     replace_range(doc, idx['CHAPTER 2'], idx['CHAPTER 3'], ch2)
     replace_range(doc, idx['CHAPTER 1'], idx['CHAPTER 2'], ch1)
+
+    # Fix minor typos in preserved sections without altering layout
+    for p in doc.paragraphs:
+        for r in p.runs:
+            if 'EXAMINAR' in r.text:
+                r.text = r.text.replace('EXAMINAR', 'EXAMINER')
+            if 'fifteen cohesive functional modules' in r.text:
+                r.text = r.text.replace('fifteen cohesive functional modules', 'sixteen cohesive functional modules')
 
     doc.save(DOCX_PATH)
     print("Successfully updated:", DOCX_PATH)
