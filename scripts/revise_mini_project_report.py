@@ -37,7 +37,7 @@ def style_run(run, size=11.5, bold=False, italic=False, color=None):
 
 def add_p(doc, text="", align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=11.5, bold=False,
           italic=False, space_before=0, space_after=6, line_spacing=1.5, color=None,
-          page_break_before=False):
+          page_break_before=False, first_line_indent=Inches(0.5)):
     p = doc.add_paragraph()
     p.alignment = align
     pf = p.paragraph_format
@@ -45,6 +45,8 @@ def add_p(doc, text="", align=WD_ALIGN_PARAGRAPH.JUSTIFY, size=11.5, bold=False,
     pf.space_after = Pt(space_after)
     pf.line_spacing = line_spacing
     pf.page_break_before = page_break_before
+    if first_line_indent is not None and align == WD_ALIGN_PARAGRAPH.JUSTIFY and text and not bold and not italic:
+        pf.first_line_indent = first_line_indent
     if text:
         r = p.add_run(text)
         style_run(r, size=size, bold=bold, italic=italic, color=color)
@@ -459,11 +461,6 @@ def build_chapter_3(doc):
         "passively on web pages without push notifications or mobile alerts. Meanwhile, faculty maintain manual or isolated attendance logs "
         "with no real-time student visibility."))
 
-    elems.extend(add_figure(doc, "3_1_existing_system_architecture.png",
-                            "Figure 3.1: Existing Institutional Digital & Administrative Architecture", width_in=5.8))
-    elems.extend(add_figure(doc, "3_2_existing_workflow.png",
-                            "Figure 3.2: Existing Fragmented Student-Service Workflow", width_in=5.8))
-
     elems.append(add_h3(doc, "3.1.3 Fragmentation, Sync, Accessibility & Security Limitations"))
     elems.append(add_bullet(doc, "Information Fragmentation & Sync",
         "Official PDFs reside in nested directory paths without unified search or metadata indexing; there is no offline caching, so rural 2G/3G drops cut off all access."))
@@ -507,15 +504,6 @@ def build_chapter_3(doc):
         "while administrators review registration dossiers with immutable audit logging. GRI-Sahayak provides grounded on-device AI Q&A, "
         "notifications combine live web scraping with local alerts, and @Gandhigram_rural_institutebot extends circular and account queries to "
         "Telegram. The interface enforces WCAG 2.2 AA contrast, bilingual English/Tamil labels, text scaling, and reduced-motion preferences."))
-
-    elems.extend(add_figure(doc, "3_3_proposed_system_architecture.png",
-                            "Figure 3.3: Proposed Unified GRI Mobile Application Architecture (5-Tier Design)", width_in=5.8))
-    elems.extend(add_figure(doc, "3_4_level0_dfd.png",
-                            "Figure 3.4: Level-0 Context Data Flow Diagram (DFD)", width_in=5.8))
-    elems.extend(add_figure(doc, "3_5_level1_dfd.png",
-                            "Figure 3.5: Level-1 Data Flow Diagram — Functional Decomposition", width_in=5.8))
-    elems.extend(add_figure(doc, "3_6_module_interaction.png",
-                            "Figure 3.6: Module Interaction Diagram (Verified Codebase Architecture)", width_in=5.8))
 
     elems.extend(add_styled_table(
         doc,
@@ -834,8 +822,9 @@ def build_chapter_11(doc):
         "Fundamentals of Database Systems, 7th Edition, Ramez Elmasri and Shamkant B. Navathe, 2016, Pearson Education.",
         "The Art of Software Testing, 3rd Edition, Glenford J. Myers, Corey Sandler, and Tom Badgett, 2011, John Wiley & Sons.",
     ]
+    # Ensure numbered book entries in 11.1 don't get indented if already formatted cleanly, or keep them flush left/hanging
     for idx_b, b in enumerate(books, 1):
-        elems.append(add_p(doc, f"{idx_b}. {b}", size=11.0, space_after=5, line_spacing=1.5))
+        elems.append(add_p(doc, f"{idx_b}. {b}", align=WD_ALIGN_PARAGRAPH.LEFT, size=11.0, space_after=5, line_spacing=1.5, first_line_indent=None))
 
     elems.append(add_h2(doc, "11.2 WEBSITES & ONLINE LINKS"))
     links = [
