@@ -67,7 +67,7 @@ void main() {
 
   testWidgets('vault unknown category shows the empty state honestly',
       (tester) async {
-    await _pumpVault(tester, 'Nonexistent Department 2099');
+    await _pumpVault(tester, 'Zzqx Nonexistent');
     expect(find.text('No documents found'), findsOneWidget);
   });
 }

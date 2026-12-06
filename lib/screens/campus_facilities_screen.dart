@@ -255,7 +255,7 @@ class _CampusFacilitiesScreenState extends State<CampusFacilitiesScreen> {
           AspectRatio(
             aspectRatio: 16 / 9,
             child: GriCampusMap(
-              fit: BoxFit.cover,
+              fit: BoxFit.contain,
               semanticsLabel:
                   'Gandhigram campus map, Dindigul District, Tamil Nadu',
             ),

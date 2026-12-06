@@ -20,38 +20,44 @@ class GriCampusMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      VerifiedInstitution.campusMapAsset,
-      fit: fit,
-      filterQuality: FilterQuality.medium,
-      semanticLabel: semanticsLabel ?? 'Official GRI campus map',
-      errorBuilder: (context, error, stackTrace) => Image.network(
-        VerifiedInstitution.campusMapImageUrl,
+    // The official map artwork has a white background; painting a white slate
+    // behind a `BoxFit.contain` render keeps letterboxing invisible in both
+    // light and dark themes.
+    return ColoredBox(
+      color: Colors.white,
+      child: Image.asset(
+        VerifiedInstitution.campusMapAsset,
         fit: fit,
+        filterQuality: FilterQuality.medium,
         semanticLabel: semanticsLabel ?? 'Official GRI campus map',
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return Container(
+        errorBuilder: (context, error, stackTrace) => Image.network(
+          VerifiedInstitution.campusMapImageUrl,
+          fit: fit,
+          semanticLabel: semanticsLabel ?? 'Official GRI campus map',
+          loadingBuilder: (context, child, progress) {
+            if (progress == null) return child;
+            return Container(
+              color: Theme.of(context)
+                  .colorScheme
+                  .primary
+                  .withValues(alpha: 0.06),
+              child: const Center(child: CircularProgressIndicator()),
+            );
+          },
+          errorBuilder: (context, error, stackTrace) => Container(
             color: Theme.of(context)
                 .colorScheme
                 .primary
-                .withValues(alpha: 0.06),
-            child: const Center(child: CircularProgressIndicator()),
-          );
-        },
-        errorBuilder: (context, error, stackTrace) => Container(
-          color: Theme.of(context)
-              .colorScheme
-              .primary
-              .withValues(alpha: 0.08),
-          child: const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: Text(
-                'Official map image could not be loaded. '
-                'Use the map button below to open it in the browser.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5),
+                .withValues(alpha: 0.08),
+            child: const Center(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'Official map image could not be loaded. '
+                  'Use the map button below to open it in the browser.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.5),
+                ),
               ),
             ),
           ),
