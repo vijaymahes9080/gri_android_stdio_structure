@@ -280,7 +280,13 @@ class SupabaseService {
   // Supabase Auth & Cloud AI Chat Orchestration
   // ------------------------------------------------------------------
 
+  bool get isConfigured => client != null;
+
   User? get currentAuthUser => client?.auth.currentUser;
+
+  Session? get currentAuthSession => client?.auth.currentSession;
+
+  Stream<AuthState>? get authStateChanges => client?.auth.onAuthStateChange;
 
   Future<AuthResponse?> signInWithEmailPassword({
     required String email,
@@ -289,6 +295,60 @@ class SupabaseService {
     final db = client;
     if (db == null) return null;
     return db.auth.signInWithPassword(email: email, password: password);
+  }
+
+  Future<AuthResponse?> signUpWithEmailPassword({
+    required String email,
+    required String password,
+    Map<String, dynamic>? data,
+  }) async {
+    final db = client;
+    if (db == null) return null;
+    return db.auth.signUp(
+      email: email,
+      password: password,
+      data: data,
+    );
+  }
+
+  Future<void> resetPasswordForEmail(String email) async {
+    final db = client;
+    if (db == null) return;
+    await db.auth.resetPasswordForEmail(email);
+  }
+
+  Future<UserResponse?> updatePassword(String newPassword) async {
+    final db = client;
+    if (db == null) return null;
+    return db.auth.updateUser(UserAttributes(password: newPassword));
+  }
+
+  Future<Map<String, dynamic>?> fetchUserProfileByAuthId(
+      String authUserId) async {
+    final db = client;
+    if (db == null || db.auth.currentSession == null) return null;
+    try {
+      final rows = await db
+          .from('user_profiles')
+          .select()
+          .eq('auth_user_id', authUserId)
+          .limit(1);
+      if (rows.isEmpty) return null;
+      return Map<String, dynamic>.from(rows.first);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> upsertUserProfile(Map<String, dynamic> profile) async {
+    final db = client;
+    if (db == null || db.auth.currentSession == null) return false;
+    try {
+      await db.from('user_profiles').upsert(profile);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> signOut() async {

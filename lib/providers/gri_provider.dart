@@ -1049,6 +1049,108 @@ class GriProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Signs in against the local Offline-Vault account list by email.
+  bool signInOfflineByEmail(String email) {
+    final normalized = email.trim().toLowerCase();
+    for (final account in _availableAccounts) {
+      if (account.email.trim().toLowerCase() == normalized) {
+        switchUserAccount(account);
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// Synchronizes the active provider session from a verified Supabase Auth user.
+  Future<void> syncFromSupabaseAuthUser(dynamic authUser) async {
+    if (authUser == null) return;
+    final String authId = authUser.id?.toString() ?? '';
+    final String email = authUser.email?.toString() ?? '';
+    final Map<String, dynamic> meta =
+        (authUser.userMetadata is Map<String, dynamic>)
+            ? authUser.userMetadata as Map<String, dynamic>
+            : const <String, dynamic>{};
+
+    final cloudProfile = authId.isNotEmpty
+        ? await SupabaseService.instance.fetchUserProfileByAuthId(authId)
+        : null;
+
+    final roleStr = (cloudProfile?['active_role'] ??
+            meta['requested_role'] ??
+            UserRole.STUDENT.name)
+        .toString();
+    final statusStr =
+        (cloudProfile?['status'] ?? AccountStatus.APPROVED.name).toString();
+    final fullName = (cloudProfile?['full_name'] ??
+            meta['full_name'] ??
+            email.split('@').first)
+        .toString();
+
+    final syncedUser = UserModel(
+      id: authId.isNotEmpty ? authId : email,
+      name: fullName,
+      email: email,
+      role: roleStr,
+      department:
+          (cloudProfile?['department'] ?? meta['department'] ?? 'General')
+              .toString(),
+      accountStatus: statusStr,
+      rollNo: (cloudProfile?['institutional_id'] ??
+              meta['institutional_id'] ??
+              'GRI-USER')
+          .toString(),
+      semester: (cloudProfile?['semester'] ?? '1').toString(),
+      cgpa: (cloudProfile?['cgpa'] ?? '0.0').toString(),
+    );
+
+    switchUserAccount(syncedUser);
+  }
+
+  /// Registers a new user in the local Offline Vault (never auto-granting Admin/COE).
+  void registerUser({
+    required String name,
+    required String email,
+    required String mobile,
+    required UserRole role,
+    required String department,
+    required String idNumber,
+    String? programme,
+    String? designation,
+    String? researchArea,
+  }) {
+    final safeRole = (role == UserRole.ADMIN ||
+            role == UserRole.SUPER_ADMIN ||
+            role == UserRole.COE_STAFF)
+        ? UserRole.STUDENT
+        : role;
+    final status = safeRole == UserRole.FACULTY
+        ? AccountStatus.PENDING_APPROVAL
+        : AccountStatus.APPROVED;
+
+    final newUser = UserModel(
+      id: 'REG-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      email: email,
+      role: safeRole.name,
+      department: department,
+      accountStatus: status.name,
+      rollNo: idNumber,
+      semester: '1',
+      cgpa: '0.0',
+    );
+
+    _availableAccounts.add(newUser);
+    switchUserAccount(newUser);
+  }
+
+  /// Signs out from Supabase Auth (if configured) and clears sensitive chat state.
+  Future<void> signOutAndReset() async {
+    await SupabaseService.instance.signOut();
+    clearSensitiveChatOnLogout();
+    _showNotification('Signed out securely.');
+    notifyListeners();
+  }
+
   // Modals & Sheets
   void openRegistrationWizard() {
     _isRegistrationWizardOpen = true;
