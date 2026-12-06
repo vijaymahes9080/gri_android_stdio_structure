@@ -265,16 +265,13 @@ class SahayakKnowledgeEngine {
       RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
 
   static String _resolveFollowUp(String q, List<SahayakMessage> history) {
-    final lq = q.toLowerCase();
-    final isShortFollowUp = q.split(RegExp(r'\s+')).length <= 5 &&
-        (lq.contains('more') ||
-            lq.contains('details') ||
-            lq.contains('eligibility') ||
-            lq.contains('apply') ||
-            lq.contains('that') ||
-            lq.contains('it') ||
-            lq.contains('மேலும்') ||
-            lq.contains('விவரம்'));
+    // Token-boundary matching avoids treating words like "credit" as the
+    // follow-up pronoun "it".
+    final isShortFollowUp = RetrievalText.tokens(q).length <= 5 &&
+        RetrievalText.containsAny(q, const [
+          'more', 'details', 'eligibility', 'apply', 'that', 'it',
+          'மேலும்', 'விவரம்',
+        ]);
     if (!isShortFollowUp || history.isEmpty) return q;
     final current = q.trim().toLowerCase();
     for (int i = history.length - 1; i >= 0; i--) {
@@ -442,18 +439,23 @@ class SahayakKnowledgeEngine {
       return _fallbackReplyTamil();
     }
 
-    // Live circulars answer notice-style questions only. A generic topic query
-    // must never be hijacked just because one word also appears in a circular.
-    if (RetrievalText.isNoticeIntent(q)) {
-      final queryStems = RetrievalText.contentStems(q);
+    // Live circulars answer a query when the topic genuinely overlaps. A
+    // strong two-token title match wins even without notice wording, but a
+    // single generic word (or a notice word alone) never hijacks a topic.
+    final noticeIntent = RetrievalText.isNoticeIntent(q);
+    final queryStems = RetrievalText.contentStems(q);
+    if (queryStems.isNotEmpty) {
       for (final circular in circulars) {
         final hay =
             '${circular.title} ${circular.category} ${circular.summary}';
         final titleStems = RetrievalText.contentStems(circular.title);
-        final hits =
-            queryStems.where((stem) => RetrievalText.containsTerm(hay, stem)).length;
+        final hits = queryStems
+            .where((stem) => RetrievalText.containsTerm(hay, stem))
+            .length;
         final titleHits = queryStems.where(titleStems.contains).length;
-        if (queryStems.isNotEmpty && (hits >= 2 || titleHits >= 2)) {
+        final strongTitleMatch = titleHits >= 2;
+        final noticeMatch = noticeIntent && (hits >= 2 || titleHits >= 1);
+        if (strongTitleMatch || noticeMatch) {
           return SahayakReply(
             text:
                 'Current official circular — "${circular.title}" '
@@ -466,6 +468,25 @@ class SahayakKnowledgeEngine {
           );
         }
       }
+    }
+    // The user explicitly asked for notices/circulars but no specific item
+    // matched: point to the official notice board instead of refusing.
+    if (RetrievalText.containsAny(q, const [
+      'notice', 'notices', 'circular', 'circulars', 'announcement',
+      'announcements', 'news', 'அறிவிப்பு', 'சுற்றறிக்கை',
+    ])) {
+      return SahayakReply(
+        text: wantTamil
+            ? 'அதிகாரப்பூர்வ அறிவிப்புகள் மற்றும் சுற்றறிக்கைகள் GRI '
+                'இணையதளத்தின் சுற்றறிக்கைப் பக்கத்தில் வெளியிடப்படுகின்றன. '
+                'சமீபத்திய பட்டியலை அங்கு பார்க்கவும்.'
+            : 'Official notices and circulars are published on the GRI '
+                'circulars page. Please check the official list there for the '
+                'latest updates.',
+        sources: [_circularsUrl],
+        grounded: true,
+        confidence: 0.7,
+      );
     }
 
     // Canonical catalogue retrieval: only active when the verified dataset has
@@ -481,7 +502,6 @@ class SahayakKnowledgeEngine {
       );
     }
 
-    final queryStems = RetrievalText.contentStems(q);
     if (queryStems.isEmpty) {
       return _fallbackReply();
     }
