@@ -98,7 +98,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              "NOTIFICATIONS & CIRCULARS",
+              "NOTIFICATIONS",
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w800,
@@ -106,7 +106,9 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
               ),
             ),
             Text(
-              "The Gandhigram Rural Institute",
+              "Circulars · The Gandhigram Rural Institute",
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w500,

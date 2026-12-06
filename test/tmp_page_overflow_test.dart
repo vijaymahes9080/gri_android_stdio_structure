@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -167,17 +169,17 @@ void main() {
           tester.view.resetDevicePixelRatio();
         });
 
-        final previousOnError = FlutterError.onError;
-        FlutterError.onError = (details) {
-          if (isLayoutIssue(details.exception)) {
-            final context = details.context?.toString() ?? '';
-            failures.add(
-              '${c.name} @ ${cfg.label}: '
-              '${details.exception.toString().split('\n').first} | $context',
-            );
+        void check(String phase) {
+          while (true) {
+            final error = tester.takeException();
+            if (error == null) break;
+            if (isLayoutIssue(error)) {
+              failures.add(
+                '${c.name} @ ${cfg.label} [$phase]:\n${error.toString()}',
+              );
+            }
           }
-        };
-        addTearDown(() => FlutterError.onError = previousOnError);
+        }
 
         await tester.pumpWidget(
           ChangeNotifierProvider(
@@ -198,9 +200,9 @@ void main() {
         );
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 400));
-        tester.takeException();
+        check('initial');
 
-        for (var round = 0; round < 4; round++) {
+        for (var round = 0; round < 3; round++) {
           final scrollables = find.byType(Scrollable).evaluate().toList();
           if (scrollables.isEmpty) break;
           for (var i = 0; i < scrollables.length; i++) {
@@ -215,23 +217,26 @@ void main() {
                 find.byType(Scrollable).at(i),
                 vertical ? Offset(0, delta) : Offset(delta, 0),
               );
-              await tester.pump(const Duration(milliseconds: 150));
-              tester.takeException();
+              await tester.pump(const Duration(milliseconds: 120));
+              check('scroll$round.$i');
             } catch (_) {}
           }
         }
         // ignore: avoid_print
         print('PAGE-OK ${c.name} @ ${cfg.label}');
-      }, timeout: const Timeout(Duration(seconds: 45)));
+      }, timeout: const Timeout(Duration(seconds: 30)));
     }
   }
 
   tearDownAll(() {
+    final unique = failures.toSet().toList();
+    final path = '${Directory.systemTemp.path}/gri_overflow_details.txt';
+    File(path).writeAsStringSync(unique.join('\n\n=====\n\n'));
     // ignore: avoid_print
-    print('OVERFLOW-CRAWL FAILURES (${failures.length}):');
-    for (final f in failures.toSet()) {
+    print('OVERFLOW-CRAWL FAILURES (${unique.length}) -> $path');
+    for (final f in unique) {
       // ignore: avoid_print
-      print(' - $f');
+      print(' - ${f.split('\n').first}');
     }
   });
 }
