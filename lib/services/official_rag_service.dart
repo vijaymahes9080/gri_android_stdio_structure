@@ -85,6 +85,24 @@ class OfficialRagService {
       ));
     }
 
+    void scoreLeadership() {
+      for (final leader in catalog.leadership) {
+        addCandidate(
+          title: '${leader.designation} ${leader.name}',
+          haystack:
+              '${leader.name} ${leader.designation} ${leader.portfolio}',
+          text: _leaderAnswer(leader),
+          sources: [
+            _source(leader.sourceUrl.isNotEmpty
+                ? leader.sourceUrl
+                : (leader.profileUrl.isNotEmpty
+                    ? leader.profileUrl
+                    : VerifiedInstitution.administrationUrl)),
+          ],
+        );
+      }
+    }
+
     void scoreUnits() {
       for (final u in catalog.units) {
         addCandidate(
@@ -125,6 +143,60 @@ class OfficialRagService {
                 ? p.officialUrl
                 : VerifiedInstitution.programmesUrl),
           ],
+        );
+      }
+    }
+
+    // Person/role lookups ("Who is the Vice-Chancellor?") are answered from
+    // the leadership directory before generic topic routes such as
+    // "examination" can hijack them. The most specific designation wins, so
+    // "Chancellor" does not get confused with "Vice-Chancellor".
+    final asksPerson = RetrievalText.containsAny(q, const [
+      'who', 'whom', 'whos', 'name of', 'name', 'head of', 'led by',
+      'in charge', 'யார்', 'பெயர்',
+    ]);
+    final hasRoleAnchor = RetrievalText.containsAny(q, const [
+      'chancellor', 'vice', 'registrar', 'dean', 'controller', 'examinations',
+      'finance', 'vigilance', 'officer', 'provost', 'director', 'chief',
+    ]);
+    if (asksPerson && hasRoleAnchor) {
+      OfficialLeader? bestLeader;
+      var bestHits = 0;
+      var bestFullPhrase = false;
+      var bestSpecificity = 0;
+      for (final leader in catalog.leadership) {
+        final designationStems =
+            RetrievalText.contentStems(leader.designation).toSet();
+        if (designationStems.isEmpty) continue;
+        final hits = designationStems
+            .where((stem) => RetrievalText.containsTerm(q, stem))
+            .length;
+        if (hits == 0) continue;
+        final fullPhrase = RetrievalText.containsTerm(q, leader.designation);
+        final specificity = designationStems.length;
+        final better = bestLeader == null ||
+            (fullPhrase && !bestFullPhrase) ||
+            (fullPhrase == bestFullPhrase && hits > bestHits) ||
+            (fullPhrase == bestFullPhrase &&
+                hits == bestHits &&
+                specificity > bestSpecificity);
+        if (better) {
+          bestLeader = leader;
+          bestHits = hits;
+          bestFullPhrase = fullPhrase;
+          bestSpecificity = specificity;
+        }
+      }
+      if (bestLeader != null) {
+        final source = _source(bestLeader.sourceUrl.isNotEmpty
+            ? bestLeader.sourceUrl
+            : (bestLeader.profileUrl.isNotEmpty
+                ? bestLeader.profileUrl
+                : VerifiedInstitution.administrationUrl));
+        return RagResult(
+          text: _withSources(_leaderAnswer(bestLeader), [source]),
+          sources: [source],
+          confidence: 0.9,
         );
       }
     }
@@ -283,7 +355,7 @@ class OfficialRagService {
           'published by the university. Current timings and routes must be '
           'confirmed with the official campus administration; this app does '
           'not invent route schedules.',
-          [_source('${VerifiedInstitution.contactUrl}')],
+          [_source(VerifiedInstitution.contactUrl)],
         ),
         sources: [_source(VerifiedInstitution.contactUrl)],
         confidence: 0.75,
@@ -390,6 +462,7 @@ class OfficialRagService {
       );
     }
 
+    scoreLeadership();
     scoreUnits();
     scoreFaculty();
     scoreProgrammes();
@@ -417,19 +490,16 @@ class OfficialRagService {
 
     _CatalogCandidate? best;
     var bestScore = 0.0;
-    _CatalogCandidate? second;
     var secondScore = 0.0;
     for (final candidate in matched) {
       final overlap = queryStems.where(candidate.stems.contains).toList();
       if (overlap.isEmpty) continue;
       final score = overlap.fold<double>(0, (sum, stem) => sum + idf[stem]!);
       if (score > bestScore) {
-        second = best;
         secondScore = bestScore;
         best = candidate;
         bestScore = score;
       } else if (score > secondScore) {
-        second = candidate;
         secondScore = score;
       }
     }
@@ -474,6 +544,20 @@ class OfficialRagService {
       }
     }
     buffer.write('\nOfficial page: ${_source(unit.url)}');
+    return buffer.toString().trim();
+  }
+
+  String _leaderAnswer(OfficialLeader leader) {
+    final buffer = StringBuffer();
+    buffer.writeln(OfficialText.title(leader.name));
+    if (leader.designation.isNotEmpty) buffer.writeln(leader.designation);
+    if (leader.portfolio.isNotEmpty && leader.portfolio != leader.designation) {
+      buffer.writeln(leader.portfolio);
+    }
+    if (leader.email.isNotEmpty) buffer.writeln('Email: ${leader.email}');
+    if (leader.phone.isNotEmpty) buffer.writeln('Phone: ${leader.phone}');
+    buffer.write(
+        '\nOfficial page: ${_source(leader.sourceUrl.isNotEmpty ? leader.sourceUrl : (leader.profileUrl.isNotEmpty ? leader.profileUrl : VerifiedInstitution.administrationUrl))}');
     return buffer.toString().trim();
   }
 

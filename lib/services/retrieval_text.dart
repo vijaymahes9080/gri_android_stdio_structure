@@ -26,14 +26,22 @@ class RetrievalText {
   static final RegExp _tokenPattern =
       RegExp(r'[a-zA-Z0-9\u0B80-\u0BFF]+');
 
+  /// Dotted abbreviations such as "M.C.A.", "B.Sc" and "M.Tech".
+  static final RegExp _dottedAbbreviation =
+      RegExp(r'\b(?:[A-Za-z]\.)+[A-Za-z]*\.?');
+
   /// Lowercases and normalises punctuation/apostrophes so that "Dr. Frank's"
-  /// and "dr franks" tokenise identically.
+  /// and "dr franks" tokenise identically, and collapses dotted abbreviations
+  /// ("M.C.A." → "mca") so a programme can be found by its common acronym.
   static String normalize(String input) {
-    return input
+    var value = input
         .toLowerCase()
-        .replaceAll(RegExp(r"[\u2018\u2019']"), '')
-        .replaceAll(RegExp(r'\s+'), ' ')
-        .trim();
+        .replaceAll(RegExp(r"[\u2018\u2019']"), '');
+    value = value.replaceAllMapped(
+      _dottedAbbreviation,
+      (match) => match.group(0)!.replaceAll('.', ''),
+    );
+    return value.replaceAll(RegExp(r'\s+'), ' ').trim();
   }
 
   /// Unicode-aware tokens (English + Tamil). Never drops Tamil text.

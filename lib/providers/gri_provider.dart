@@ -1992,6 +1992,7 @@ class GriProvider extends ChangeNotifier {
         userRole: currentRole.name,
         courses: _courses,
         preferredLanguage: _chatLanguage,
+        userCgpa: _currentUser?.cgpa,
       );
       aiMsg = SahayakMessage(
         id: "msg_ai_${DateTime.now().millisecondsSinceEpoch}",

@@ -47,14 +47,6 @@ class SahayakKnowledgeEngine {
       _instance ??= SahayakKnowledgeEngine._();
   SahayakKnowledgeEngine._();
 
-  static const Set<String> _stopWords = {
-    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'of', 'in', 'on', 'at', 'to',
-    'for', 'and', 'or', 'how', 'what', 'when', 'where', 'who', 'do', 'does',
-    'did', 'can', 'could', 'i', 'my', 'me', 'we', 'you', 'your', 'it', 'this',
-    'that', 'with', 'about', 'be', 'been', 'there', 'please', 'tell', 'want',
-    'need', 'know', 'any', 'have', 'has', 'from', 'give', 'some',
-  };
-
   static const String _siteUrl = 'https://ruraluniv.ac.in/';
   static const String _circularsUrl = 'https://ruraluniv.ac.in/notices/circular';
   static const String _libraryUrl = 'https://ruraluniv.ac.in/page/library';
@@ -269,28 +261,6 @@ class SahayakKnowledgeEngine {
     ),
   ];
 
-  List<Map<String, String>> _tokenize(String query) {
-    final raw = query
-        .toLowerCase()
-        .split(RegExp(r'[^a-z0-9]+'))
-        .where((t) => t.isNotEmpty)
-        .toList();
-    final content = <Map<String, String>>[];
-    for (final token in raw) {
-      final meaningful = token.length >= 3 && !_stopWords.contains(token);
-      if (meaningful) {
-        var stem = token;
-        if (stem.length > 4 && stem.endsWith('s') && !stem.endsWith('ss')) {
-          stem = stem.substring(0, stem.length - 1);
-        }
-        content.add({'token': token, 'stem': stem});
-      } else if (token.length == 2) {
-        content.add({'token': token, 'stem': token});
-      }
-    }
-    return content;
-  }
-
   static bool isTamilText(String text) =>
       RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
 
@@ -355,7 +325,26 @@ class SahayakKnowledgeEngine {
     }
 
     final q = _resolveFollowUp(rawQ, history);
-    final lq = q.toLowerCase();
+
+    // A short greeting deserves a helpful reply, not an honesty refusal.
+    if (RetrievalText.tokens(q).length <= 4 &&
+        RetrievalText.containsAny(q, const [
+          'hello', 'hi', 'hey', 'namaste', 'vanakkam', 'greetings',
+          'good morning', 'good afternoon', 'good evening', 'வணக்கம்',
+        ])) {
+      return SahayakReply(
+        text: wantTamil
+            ? 'வணக்கம்! நான் GRI-Sahayak. சேர்க்கை, தேர்வுகள், ஹால் '
+                'டிக்கெட், வருகை விதிகள், விடுதி, நூலகம், உதவித்தொகை '
+                'அல்லது NAAC/NIRF விவரங்கள் பற்றி கேளுங்கள்.'
+            : 'Hello! I am GRI-Sahayak, the official GRI assistant. Ask me '
+                'about admissions, examinations, hall tickets, attendance '
+                'rules, hostels, library, scholarships, or NAAC/NIRF data.',
+        sources: const [],
+        grounded: true,
+        confidence: 0.9,
+      );
+    }
 
     // Role-gated personal records (attendance, hall ticket, CGPA/marks).
     final asksAttendance = RetrievalText.containsAny(q, const [
