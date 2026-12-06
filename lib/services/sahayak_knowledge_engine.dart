@@ -218,9 +218,14 @@ class SahayakKnowledgeEngine {
             lq.contains('மேலும்') ||
             lq.contains('விவரம்'));
     if (!isShortFollowUp || history.isEmpty) return q;
+    final current = q.trim().toLowerCase();
     for (int i = history.length - 1; i >= 0; i--) {
       if (history[i].isUser && history[i].text.trim().isNotEmpty) {
-        return '${history[i].text.trim()} $q';
+        final previous = history[i].text.trim();
+        // The provider appends the current turn to history before answering, so
+        // skip it and resolve the follow-up against the preceding user turn.
+        if (previous.toLowerCase() == current) continue;
+        return '$previous $q';
       }
     }
     return q;

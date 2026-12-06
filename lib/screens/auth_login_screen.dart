@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../main.dart';
 import '../providers/gri_provider.dart';
 import '../services/supabase_service.dart';
 import '../utils/gri_colors.dart';
@@ -71,11 +72,7 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
 
       if (!mounted) return;
       setState(() => _isLoading = false);
-      if (widget.onAuthenticated != null) {
-        widget.onAuthenticated!();
-      } else if (Navigator.of(context).canPop()) {
-        Navigator.of(context).pop(true);
-      }
+      _finishAuthentication();
     } on AuthException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -92,11 +89,37 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
     }
   }
 
-  void _continueDemoMode() {
+  /// Leaves the sign-in screen after a verified session exists. When the
+  /// screen was opened as a route (e.g. after sign-out) it simply pops; when it
+  /// is the root of the app it enters the institutional workspace directly.
+  void _finishAuthentication() {
     if (widget.onAuthenticated != null) {
       widget.onAuthenticated!();
-    } else if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop(false);
+      return;
+    }
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(true);
+      return;
+    }
+    navigator.pushReplacement(
+      MaterialPageRoute(builder: (_) => const MainScaffold()),
+    );
+  }
+
+  void _continueDemoMode() {
+    context.read<GriProvider>().continueOfflineDemo();
+    _finishAuthentication();
+  }
+
+  Future<void> _openRegistration() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const AuthRegisterScreen()),
+    );
+    if (!mounted) return;
+    // Registration signs the new account in; continue straight to the app.
+    if (context.read<GriProvider>().isAuthenticated) {
+      _finishAuthentication();
     }
   }
 
@@ -253,15 +276,7 @@ class _AuthLoginScreenState extends State<AuthLoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const AuthRegisterScreen(),
-                              ),
-                            );
-                          },
+                    onPressed: _isLoading ? null : _openRegistration,
                     child: const Text('Create Institutional Account'),
                   ),
                   if (!isCloud) ...[

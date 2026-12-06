@@ -6,6 +6,7 @@ import '../services/seed_data_service.dart';
 import '../utils/gri_colors.dart';
 import '../services/official_resource_registry.dart';
 import '../services/notification_service.dart';
+import 'auth_login_screen.dart';
 import 'notifications_center_screen.dart';
 import 'telegram_integration_screen.dart';
 
@@ -51,8 +52,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  void _confirmResetVault(BuildContext context, GriProvider provider) {
-    showDialog(
+  void _confirmResetVault(BuildContext context, GriProvider provider) {    showDialog(
       context: context,
       builder: (dialogCtx) => AlertDialog(
         title: const Text("Reset Institutional Data?"),
@@ -77,6 +77,38 @@ class SettingsScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _confirmSignOut(BuildContext context, GriProvider provider) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text("Sign Out of GRI Portal?"),
+        content: const Text(
+          "This ends the active institutional session, clears the in-memory "
+          "assistant conversations and role elevation, and returns to the "
+          "sign-in screen. Locally persisted institutional records are kept.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text("Cancel"),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: GriColors.error),
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text("Sign Out"),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await provider.signOutAndReset();
+    if (!context.mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AuthLoginScreen()),
+      (route) => false,
     );
   }
 
@@ -206,6 +238,21 @@ class SettingsScreen extends StatelessWidget {
                     style: OutlinedButton.styleFrom(
                       foregroundColor: GriColors.forestPrimary,
                       side: BorderSide(color: borderColor),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton.icon(
+                    onPressed: () => _confirmSignOut(context, provider),
+                    icon: Icon(Icons.logout, size: 16, color: GriColors.error),
+                    label: Text(
+                      "Sign Out & Clear Session",
+                      style: TextStyle(color: GriColors.error),
+                    ),
+                    style: TextButton.styleFrom(
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
                   ),

@@ -331,6 +331,18 @@ class GriProvider extends ChangeNotifier {
       applicationId: "APP-2026-8819",
       adminClarificationQuery: "Please upload or provide your PG Degree Provisional Certificate register number.",
     ),
+    UserModel(
+      id: "usr_coe",
+      name: "Dr. K. S. Kavitha",
+      email: "coe@ruraluniv.ac.in",
+      role: "COE_STAFF",
+      rollNo: "COE-GRI-02",
+      department: "Office of the Controller of Examinations",
+      semester: "Deputy Controller of Examinations",
+      cgpa: "Ph.D. Examinations",
+      accountStatus: "APPROVED",
+      approvedRolesCsv: "COE_STAFF",
+    ),
   ];
 
   List<UserModel> get availableAccounts => _availableAccounts;
@@ -1027,6 +1039,7 @@ class GriProvider extends ChangeNotifier {
 
   void switchUserAccount(UserModel account) {
     _currentUser = account;
+    _isAuthenticated = true;
     _hallTicketBlockReason = null;
     try {
       _currentRole = UserRole.values.byName(account.role);
@@ -1059,6 +1072,12 @@ class GriProvider extends ChangeNotifier {
       }
     }
     return false;
+  }
+
+  /// Restores the built-in student demo dossier for the Offline Demo Mode
+  /// fallback on the sign-in screen.
+  void continueOfflineDemo() {
+    signInOfflineByEmail(_availableAccounts[2].email);
   }
 
   /// Synchronizes the active provider session from a verified Supabase Auth user.
@@ -1143,10 +1162,27 @@ class GriProvider extends ChangeNotifier {
     switchUserAccount(newUser);
   }
 
-  /// Signs out from Supabase Auth (if configured) and clears sensitive chat state.
+  /// Signs out from Supabase Auth (if configured) and clears every piece of
+  /// session-scoped state: the active identity, elevated role, workspace gate
+  /// and all in-memory assistant conversations.
   Future<void> signOutAndReset() async {
     await SupabaseService.instance.signOut();
     clearSensitiveChatOnLogout();
+    _isAuthenticated = false;
+    _currentUser = null;
+    _currentRole = UserRole.GUEST;
+    _activeAccountStatus = AccountStatus.APPROVED;
+    _studentWorkspaceUnlocked = false;
+    _currentTab = NavigationTab.HOME;
+    _hallTicketData = null;
+    _hallTicketBlockReason = null;
+    _verifiedDocumentStatus = null;
+    _isRoleSwitcherOpen = false;
+    _isRegistrationWizardOpen = false;
+    _isAdminReviewOpen = false;
+    _isAskAiOpen = false;
+    _isDocumentCenterOpen = false;
+    _isFacultyPortalOpen = false;
     _showNotification('Signed out securely.');
     notifyListeners();
   }
