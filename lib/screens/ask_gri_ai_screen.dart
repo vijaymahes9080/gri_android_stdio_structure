@@ -223,9 +223,13 @@ class _AskGriAiScreenState extends State<AskGriAiScreen> {
                     children: [
                       Row(
                         children: [
-                          const Text(
-                            "GRI-Sahayak AI Assistant",
-                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                          const Flexible(
+                            child: Text(
+                              "GRI-Sahayak AI Assistant",
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                            ),
                           ),
                           if (provider.sahayakMessages.length > 1) ...[
                             const SizedBox(width: 6),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:gri_app/models/academic_models.dart';
+import 'package:gri_app/models/user_model.dart';
 import 'package:gri_app/services/local_data_store_service.dart';
 import 'package:gri_app/services/sahayak_knowledge_engine.dart';
 import 'package:gri_app/providers/gri_provider.dart';
@@ -27,6 +28,16 @@ void main() {
     test('Resolves follow-up question using conversation history', () {
       final history = [
         SahayakMessage(id: '1', text: 'Tell me about hostel facilities', isUser: true),
+      ];
+      final reply = SahayakKnowledgeEngine.instance.answer('more details', history: history);
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('hostel'));
+    });
+
+    test('Follow-up ignores the current turn already appended to history', () {
+      final history = [
+        SahayakMessage(id: '1', text: 'Tell me about hostel facilities', isUser: true),
+        SahayakMessage(id: '2', text: 'more details', isUser: true),
       ];
       final reply = SahayakKnowledgeEngine.instance.answer('more details', history: history);
       expect(reply.grounded, isTrue);
@@ -114,6 +125,34 @@ void main() {
       expect(provider.sahayakMessages, isEmpty);
       expect(provider.conversations, isEmpty);
       expect(provider.activeConversationId, isNull);
+    });
+
+    test('Sign-out clears identity, elevated role and workspace access', () async {
+      final provider = GriProvider();
+      provider.switchUserAccount(provider.availableAccounts.first); // Admin dossier
+      provider.switchAuthorizedRole(UserRole.FACULTY);
+      await provider.sendSahayakMessage('What is NAAC grade?');
+
+      await provider.signOutAndReset();
+
+      expect(provider.isAuthenticated, isFalse);
+      expect(provider.currentUser, isNull);
+      expect(provider.currentRole, UserRole.GUEST);
+      expect(provider.isStudentWorkspaceUnlocked, isFalse);
+      expect(provider.sahayakMessages, isEmpty);
+      expect(provider.conversations, isEmpty);
+      expect(provider.isAskAiOpen, isFalse);
+    });
+
+    test('COE staff dossier can activate the COE_STAFF role', () {
+      final provider = GriProvider();
+      final coe = provider.availableAccounts.firstWhere(
+        (account) => account.role == 'COE_STAFF',
+      );
+      provider.switchUserAccount(coe);
+      expect(provider.isAuthenticated, isTrue);
+      expect(provider.currentRole, UserRole.COE_STAFF);
+      expect(provider.activeAccountStatus, AccountStatus.APPROVED);
     });
   });
 }

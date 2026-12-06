@@ -22,7 +22,16 @@ class _KnowledgeEntry {
   final String answer;
   final List<String> sources;
 
-  const _KnowledgeEntry(this.keywords, this.answer, this.sources);
+  /// Localised Tamil answer. Kept beside the English answer so the offline
+  /// engine can reply in the language the user selected or typed.
+  final String answerTa;
+
+  const _KnowledgeEntry(
+    this.keywords,
+    this.answer,
+    this.sources, {
+    this.answerTa = '',
+  });
 }
 
 /// Local retrieval engine for the GRI-Sahayak assistant.
@@ -62,12 +71,19 @@ class SahayakKnowledgeEngine {
       [
         'admission', 'admissions', 'apply', 'application', 'cuet', 'entrance',
         'eligibility', 'enroll', 'enrollment', 'join', 'seat', 'prospectus',
+        'சேர்க்கை', 'விண்ணப்பம்', 'நுழைவு', 'பாடத்திட்டம்',
       ],
       'Admissions at The Gandhigram Rural Institute are conducted through '
           'CUET-UG, CUET-PG and the GRI All-India entrance route. Applicants '
           'register on the Samarth admission portal; the official 2026-27 '
           'prospectus lists programme-wise eligibility, seat matrix and fees.',
       [_admissionsUrl, _prospectusUrl],
+      answerTa: 'காந்திகிராம் கிராமிய பல்கலைக்கழகத்தில் சேர்க்கை CUET-UG, '
+          'CUET-PG மற்றும் GRI அகில இந்திய நுழைவுத் தேர்வு மூலம் '
+          'நடைபெறுகிறது. விண்ணப்பதாரர்கள் Samarth சேர்க்கை இணையதளத்தில் '
+          'பதிவு செய்ய வேண்டும்; அதிகாரப்பூர்வ 2026-27 விவரக்குறிப்பு '
+          'பாடத்திட்ட வாரியான தகுதி, இட ஒதுக்கீடு மற்றும் கட்டணங்களை '
+          'பட்டியலிடுகிறது.',
     ),
     const _KnowledgeEntry(
       [
