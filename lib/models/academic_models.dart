@@ -368,6 +368,10 @@ class SahayakMessage {
   final bool isUser;
   final String timestamp;
   final String? source;
+  final List<String> sources;
+  final String? conversationId;
+  final String language;
+  final bool isError;
   /// Confidence in [0,1] for assistant replies; 1.0 for user messages.
   final double confidence;
   /// Whether the reply was grounded in a verified source.
@@ -379,6 +383,10 @@ class SahayakMessage {
     required this.isUser,
     this.timestamp = "Just now",
     this.source,
+    this.sources = const [],
+    this.conversationId,
+    this.language = 'en',
+    this.isError = false,
     this.confidence = 1.0,
     this.grounded = false,
   });
@@ -389,6 +397,10 @@ class SahayakMessage {
         'is_user': isUser,
         'timestamp': timestamp,
         'source': source,
+        'sources': sources,
+        'conversation_id': conversationId,
+        'language': language,
+        'is_error': isError,
         'confidence': confidence,
         'grounded': grounded,
       };
@@ -399,8 +411,70 @@ class SahayakMessage {
         isUser: map['is_user'] as bool? ?? false,
         timestamp: map['timestamp']?.toString() ?? 'Just now',
         source: map['source']?.toString(),
+        sources: (map['sources'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+        conversationId: map['conversation_id']?.toString(),
+        language: map['language']?.toString() ?? 'en',
+        isError: map['is_error'] as bool? ?? false,
         confidence: (map['confidence'] as num?)?.toDouble() ?? 1.0,
         grounded: map['grounded'] as bool? ?? false,
+      );
+}
+
+class ChatConversation {
+  final String id;
+  final String userId;
+  final String title;
+  final String userRoleSnapshot;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  final List<SahayakMessage> messages;
+
+  ChatConversation({
+    required this.id,
+    required this.userId,
+    required this.title,
+    required this.userRoleSnapshot,
+    required this.createdAt,
+    required this.updatedAt,
+    this.messages = const [],
+  });
+
+  ChatConversation copyWith({
+    String? title,
+    DateTime? updatedAt,
+    List<SahayakMessage>? messages,
+  }) =>
+      ChatConversation(
+        id: id,
+        userId: userId,
+        title: title ?? this.title,
+        userRoleSnapshot: userRoleSnapshot,
+        createdAt: createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+        messages: messages ?? this.messages,
+      );
+
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'user_id': userId,
+        'title': title,
+        'user_role_snapshot': userRoleSnapshot,
+        'created_at': createdAt.toIso8601String(),
+        'updated_at': updatedAt.toIso8601String(),
+        'messages': messages.map((m) => m.toMap()).toList(),
+      };
+
+  factory ChatConversation.fromMap(Map<String, dynamic> map) => ChatConversation(
+        id: map['id']?.toString() ?? '',
+        userId: map['user_id']?.toString() ?? '',
+        title: map['title']?.toString() ?? 'New Conversation',
+        userRoleSnapshot: map['user_role_snapshot']?.toString() ?? 'STUDENT',
+        createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+        updatedAt: DateTime.tryParse(map['updated_at']?.toString() ?? '') ?? DateTime.now(),
+        messages: (map['messages'] as List?)
+                ?.map((e) => SahayakMessage.fromMap(Map<String, dynamic>.from(e as Map)))
+                .toList() ??
+            const [],
       );
 }
 

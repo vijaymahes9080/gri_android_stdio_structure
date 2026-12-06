@@ -198,6 +198,44 @@ class LocalDataStoreService {
     } catch (_) {}
   }
 
+  /// Per-user isolated conversation history (`gri_vault_chats_<userId>`).
+  /// Guarantees User A and User B never share local conversation records.
+  String _userChatsKey(String userId) {
+    final safe = userId.trim().isEmpty ? 'guest' : userId.trim().replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+    return 'gri_vault_chats_$safe';
+  }
+
+  Future<List<ChatConversation>> loadUserConversations(String userId) async {
+    try {
+      final raw = (await _prefs).getString(_userChatsKey(userId));
+      if (raw == null || raw.isEmpty) return [];
+      final decoded = jsonDecode(raw) as List<dynamic>;
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(ChatConversation.fromMap)
+          .where((c) => c.userId == userId)
+          .toList()
+        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+    } catch (_) {
+      return [];
+    }
+  }
+
+  Future<void> saveUserConversations(
+    String userId,
+    List<ChatConversation> conversations,
+  ) async {
+    try {
+      // Enforce ownership invariant before persisting
+      final owned = conversations.where((c) => c.userId == userId).toList();
+      final prefs = await _prefs;
+      await prefs.setString(
+        _userChatsKey(userId),
+        jsonEncode(owned.map((c) => c.toMap()).toList()),
+      );
+    } catch (_) {}
+  }
+
   // ------------------------------------------------------------------
   // Circular read-state (overlaid on whichever circular source is active)
   // ------------------------------------------------------------------

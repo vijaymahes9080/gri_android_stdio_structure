@@ -275,4 +275,88 @@ class SupabaseService {
       return null;
     }
   }
+
+  // ------------------------------------------------------------------
+  // Supabase Auth & Cloud AI Chat Orchestration
+  // ------------------------------------------------------------------
+
+  User? get currentAuthUser => client?.auth.currentUser;
+
+  Future<AuthResponse?> signInWithEmailPassword({
+    required String email,
+    required String password,
+  }) async {
+    final db = client;
+    if (db == null) return null;
+    return db.auth.signInWithPassword(email: email, password: password);
+  }
+
+  Future<void> signOut() async {
+    final db = client;
+    if (db == null) return;
+    try {
+      await db.auth.signOut();
+    } catch (_) {}
+  }
+
+  /// Calls the authenticated `sahayak-chat` Edge Function.
+  /// Returns null when offline or unauthenticated so the caller can degrade gracefully.
+  Future<Map<String, dynamic>?> invokeSahayakChat({
+    required String query,
+    String? conversationId,
+    String language = 'auto',
+  }) async {
+    final db = client;
+    if (db == null || db.auth.currentSession == null) return null;
+    try {
+      final res = await db.functions
+          .invoke(
+            'sahayak-chat',
+            body: {
+              'query': query,
+              if (conversationId != null) 'conversation_id': conversationId,
+              'language': language,
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.status == 200 && res.data is Map) {
+        return Map<String, dynamic>.from(res.data as Map);
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<List<Map<String, dynamic>>?> fetchCloudConversations() async {
+    final db = client;
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return null;
+    try {
+      final res = await db
+          .from('chat_conversations')
+          .select('id, user_id, title, user_role_snapshot, created_at, updated_at')
+          .eq('user_id', uid)
+          .order('updated_at', ascending: false);
+      return List<Map<String, dynamic>>.from(res);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> deleteCloudConversation(String conversationId) async {
+    final db = client;
+    final uid = db?.auth.currentUser?.id;
+    if (db == null || uid == null) return false;
+    try {
+      await db
+          .from('chat_conversations')
+          .delete()
+          .eq('id', conversationId)
+          .eq('user_id', uid);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 }
