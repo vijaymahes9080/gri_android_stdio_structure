@@ -492,31 +492,33 @@ class SahayakKnowledgeEngine {
       );
     }
 
-    final queryTokens = _tokenize(q);
-    if (queryTokens.isEmpty) {
+    final queryStems = RetrievalText.contentStems(q);
+    if (queryStems.isEmpty) {
       return _fallbackReply();
     }
 
     _KnowledgeEntry? best;
     var bestScore = 0;
+    var secondScore = 0;
     for (final entry in _corpus) {
       var score = 0;
-      for (final qt in queryTokens) {
-        for (final keyword in entry.keywords) {
-          if (qt['stem'] == keyword || qt['token'] == keyword) {
-            score += 2;
-          } else if (keyword.startsWith(qt['stem']!) && qt['stem']!.length >= 4) {
-            score += 1;
-          }
-        }
+      for (final keyword in entry.keywords) {
+        if (queryStems.contains(RetrievalText.stem(keyword))) score += 2;
       }
       if (score > bestScore) {
+        secondScore = bestScore;
         bestScore = score;
         best = entry;
+      } else if (score > secondScore) {
+        secondScore = score;
       }
     }
 
-    if (best != null && bestScore >= 2) {
+    // Only answer when a topic is clearly ahead; a tie is ambiguity and the
+    // honest fallback is safer than picking an arbitrary entry.
+    if (best != null &&
+        bestScore >= 2 &&
+        (secondScore == 0 || bestScore > secondScore)) {
       final sourceLine = best.sources.isNotEmpty
           ? '\n\nSource: ${best.sources.join('  •  ')}'
           : '';
