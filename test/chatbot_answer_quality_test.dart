@@ -58,7 +58,7 @@ void main() {
         'What is my credit score?',
         history: history,
       );
-      expect(reply.text.toLowerCase(), isNot(contains('hostel')));
+      expect(reply.text.toLowerCase(), isNot(contains('allotment records')));
     });
 
     test('a genuine "more details" still resolves against the prior turn', () {
@@ -73,7 +73,7 @@ void main() {
         'more details',
         history: history,
       );
-      expect(reply.text.toLowerCase(), contains('hostel'));
+      expect(reply.text.toLowerCase(), contains('allotment records'));
     });
   });
 
@@ -163,6 +163,86 @@ void main() {
       final reply = ask('What is the meaning of life?');
       expect(reply.grounded, isFalse);
       expect(reply.confidence, lessThan(0.5));
+    });
+  });
+
+  group('Single-word questions', () {
+    test('"chancellor" returns the Chancellor', () {
+      final reply = ask('chancellor');
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('Annamalai'));
+    });
+
+    test('"dean" lists the deans instead of guessing one', () {
+      final reply = ask('dean');
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('officials with that role'));
+    });
+
+    test('"bsc" lists the verified B.Sc. programmes', () {
+      final reply = ask('bsc');
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('B.Sc.'));
+    });
+
+    test('"syllabus" points to the syllabus corpus', () {
+      final reply = ask('syllabus');
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('syllabus documents'));
+    });
+
+    test('"documents" points to the Official Document Center', () {
+      final reply = ask('documents');
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('Document Center'));
+    });
+
+    test('"courses" gives the programme directory', () {
+      final reply = ask('courses');
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('programmes'));
+    });
+
+    test('"verify eligibility" stays an admission question', () {
+      final reply = ask('verify eligibility');
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('admissions'));
+    });
+
+    test('"certificate" means verification, not a certificate-named course',
+        () {
+      final reply = ask('certificate');
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('e-SANAD'));
+      expect(reply.text.toLowerCase(), isNot(contains('two wheeler')));
+    });
+
+    test('"mca" lists the student\'s own enrolled MCA courses', () {
+      final courses = [
+        CourseModel(
+          id: 'c1',
+          code: 'MCA-401',
+          title: 'Cloud Computing',
+          credits: 4,
+          instructor: 'Dr. A',
+          schedule: 'Mon',
+          attendancePercent: 88,
+          totalClasses: 40,
+          attendedClasses: 35,
+        ),
+      ];
+      final reply = SahayakKnowledgeEngine.instance.answer(
+        'mca',
+        userRole: 'STUDENT',
+        courses: courses,
+      );
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('MCA-401'));
+    });
+
+    test('"placement" abstains honestly because no verified data exists', () {
+      final reply = ask('placement');
+      expect(reply.grounded, isFalse);
     });
   });
 }

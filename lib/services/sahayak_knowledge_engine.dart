@@ -402,6 +402,33 @@ class SahayakKnowledgeEngine {
       }
     }
 
+    // A one-word programme acronym ("MCA", "BSc") can be answered from the
+    // signed-in student's own enrolled courses, which is verified local data.
+    final bareTokens = RetrievalText.contentTokens(q);
+    if (bareTokens.length == 1 &&
+        bareTokens.first.length >= 2 &&
+        (userRole == 'STUDENT' || userRole == 'SCHOLAR') &&
+        courses.isNotEmpty) {
+      final acronym = bareTokens.first.toUpperCase();
+      final enrolled = courses
+          .where((course) =>
+              course.code.toUpperCase().startsWith(acronym) ||
+              course.title.toUpperCase() == acronym)
+          .toList();
+      if (enrolled.isNotEmpty) {
+        final lines =
+            enrolled.map((course) => '• ${course.code} — ${course.title}').join('\n');
+        return SahayakReply(
+          text: wantTamil
+              ? 'நீங்கள் பதிவு செய்துள்ள $acronym பாடங்கள்:\n\n$lines'
+              : 'Your enrolled $acronym courses:\n\n$lines',
+          sources: const ['app://student_courses'],
+          grounded: true,
+          confidence: 0.9,
+        );
+      }
+    }
+
     // Tamil answers: score the localised corpus directly. The English RAG and
     // circular text are English-only, so Tamil mode never falls through to
     // them; this keeps the reply language consistent with the user's choice.

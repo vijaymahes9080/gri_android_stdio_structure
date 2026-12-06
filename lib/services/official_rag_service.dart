@@ -147,58 +147,253 @@ class OfficialRagService {
       }
     }
 
-    // Person/role lookups ("Who is the Vice-Chancellor?") are answered from
-    // the leadership directory before generic topic routes such as
-    // "examination" can hijack them. The most specific designation wins, so
-    // "Chancellor" does not get confused with "Vice-Chancellor".
+    // Person/role lookups ("Who is the Vice-Chancellor?", or a bare
+    // "chancellor") are answered from the leadership directory before generic
+    // topic routes such as "examination" can hijack them. Exact and more
+    // specific designations win, so "Chancellor" is not confused with
+    // "Vice-Chancellor".
+    const roleVocabulary = <String>{
+      'chancellor', 'vice', 'registrar', 'dean', 'controller', 'examinations',
+      'finance', 'vigilance', 'officer', 'provost', 'director', 'chief',
+    };
     final asksPerson = RetrievalText.containsAny(q, const [
       'who', 'whom', 'whos', 'name of', 'name', 'head of', 'led by',
       'in charge', 'யார்', 'பெயர்',
     ]);
-    final hasRoleAnchor = RetrievalText.containsAny(q, const [
-      'chancellor', 'vice', 'registrar', 'dean', 'controller', 'examinations',
-      'finance', 'vigilance', 'officer', 'provost', 'director', 'chief',
-    ]);
-    if (asksPerson && hasRoleAnchor) {
-      OfficialLeader? bestLeader;
-      var bestHits = 0;
-      var bestFullPhrase = false;
-      var bestSpecificity = 0;
+    final hasRoleAnchor = queryStems.any(roleVocabulary.contains);
+    final isRoleOnly = queryStems.isNotEmpty &&
+        queryStems.length <= 2 &&
+        queryStems.every(roleVocabulary.contains);
+    if ((asksPerson || isRoleOnly) && hasRoleAnchor) {
+      final scored = <MapEntry<OfficialLeader, List<String>>>[];
       for (final leader in catalog.leadership) {
         final designationStems =
             RetrievalText.contentStems(leader.designation).toSet();
-        if (designationStems.isEmpty) continue;
-        final hits = designationStems
-            .where((stem) => RetrievalText.containsTerm(q, stem))
-            .length;
-        if (hits == 0) continue;
-        final fullPhrase = RetrievalText.containsTerm(q, leader.designation);
-        final specificity = designationStems.length;
-        final better = bestLeader == null ||
-            (fullPhrase && !bestFullPhrase) ||
-            (fullPhrase == bestFullPhrase && hits > bestHits) ||
-            (fullPhrase == bestFullPhrase &&
-                hits == bestHits &&
-                specificity > bestSpecificity);
-        if (better) {
-          bestLeader = leader;
-          bestHits = hits;
-          bestFullPhrase = fullPhrase;
-          bestSpecificity = specificity;
-        }
+        final portfolioStems =
+            RetrievalText.contentStems(leader.portfolio).toSet();
+        if (designationStems.isEmpty && portfolioStems.isEmpty) continue;
+        final matchedStems = queryStems
+            .where((stem) =>
+                designationStems.contains(stem) ||
+                portfolioStems.contains(stem))
+            .toList();
+        if (matchedStems.isEmpty) continue;
+        if (isRoleOnly && matchedStems.length != queryStems.length) continue;
+        scored.add(MapEntry(leader, matchedStems));
       }
-      if (bestLeader != null) {
-        final source = _source(bestLeader.sourceUrl.isNotEmpty
-            ? bestLeader.sourceUrl
-            : (bestLeader.profileUrl.isNotEmpty
-                ? bestLeader.profileUrl
-                : VerifiedInstitution.administrationUrl));
+      if (scored.isNotEmpty) {
+        List<OfficialLeader> chosen;
+        if (isRoleOnly) {
+          final exact = scored
+              .where((entry) {
+                final ds = RetrievalText
+                    .contentStems(entry.key.designation)
+                    .toSet();
+                return ds.length == queryStems.length &&
+                    queryStems.every(ds.contains);
+              })
+              .map((entry) => entry.key)
+              .toList();
+          chosen =
+              exact.isNotEmpty ? exact : scored.map((e) => e.key).toList();
+        } else {
+          scored.sort((a, b) {
+            final aFull = RetrievalText.containsTerm(q, a.key.designation);
+            final bFull = RetrievalText.containsTerm(q, b.key.designation);
+            if (aFull != bFull) return aFull ? -1 : 1;
+            if (a.value.length != b.value.length) {
+              return b.value.length.compareTo(a.value.length);
+            }
+            return RetrievalText.contentStems(b.key.designation)
+                .length
+                .compareTo(RetrievalText.contentStems(a.key.designation).length);
+          });
+          chosen = [scored.first.key];
+        }
+        if (chosen.length == 1) {
+          final leader = chosen.first;
+          final source = _source(leader.sourceUrl.isNotEmpty
+              ? leader.sourceUrl
+              : (leader.profileUrl.isNotEmpty
+                  ? leader.profileUrl
+                  : VerifiedInstitution.administrationUrl));
+          return RagResult(
+            text: _withSources(_leaderAnswer(leader), [source]),
+            sources: [source],
+            confidence: 0.9,
+          );
+        }
+        // Several officials share the designation (e.g. "dean"): list them
+        // instead of inventing a single answer.
+        final names = chosen
+            .map((leader) =>
+                '• ${OfficialText.clean(leader.name)} — ${OfficialText.clean(leader.designation)}')
+            .join('\n');
         return RagResult(
-          text: _withSources(_leaderAnswer(bestLeader), [source]),
-          sources: [source],
-          confidence: 0.9,
+          text: _withSources(
+            'GRI publishes ${chosen.length} officials with that role:\n\n'
+            '$names',
+            [_source(VerifiedInstitution.administrationUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.administrationUrl)],
+          confidence: 0.8,
         );
       }
+    }
+
+    // One-word directory questions ("courses", "departments", "syllabus",
+    // "documents", "faculty") must surface the verified catalogue instead of
+    // a refusal. Personal queries ("my courses") are handled elsewhere.
+    final personalQuery =
+        RetrievalText.containsAny(q, const ['my', 'our', 'me']);
+    if (!personalQuery && !asksPerson && queryStems.length <= 2) {
+      // A bare degree acronym ("bsc", "btech") should list that degree's
+      // verified programmes.
+      const degreeByAcronym = <String, String>{
+        'bsc': 'B.Sc.',
+        'bcom': 'B.Com.',
+        'bba': 'B.B.A.',
+        'btech': 'B.Tech',
+        'ba': 'B.A.',
+        'bvoc': 'B.Voc',
+        'dvoc': 'D.Voc',
+        'diploma': 'Diploma',
+      };
+      for (final entry in degreeByAcronym.entries) {
+        if (!queryStems.contains(entry.key)) continue;
+        final matches = catalog.programmes
+            .where((programme) => programme.degree == entry.value)
+            .toList();
+        if (matches.isEmpty) continue;
+        final names = matches
+            .map((programme) {
+              final title = programme.displayName.isNotEmpty
+                  ? programme.displayName
+                  : '${programme.degree} ${programme.name}';
+              return '• ${OfficialText.title(title)}';
+            })
+            .take(12)
+            .join('\n');
+        return RagResult(
+          text: _withSources(
+            'GRI publishes ${matches.length} ${entry.value} programmes:\n\n'
+            '$names\n\nEligibility and syllabi are listed on the official '
+            'Academics programmes page.',
+            [_source(VerifiedInstitution.programmesUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.programmesUrl)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny(['syllabus', 'syllabi'])) {
+        final syllabusCount = catalog.documents
+            .where((document) => document.category == 'syllabus')
+            .length;
+        return RagResult(
+          text: _withSources(
+            'GRI publishes $syllabusCount official syllabus documents for its '
+            'programmes. Browse the programme-wise syllabi from the Academics '
+            'programmes page, or open the Official Document Center in this app.',
+            [_source(VerifiedInstitution.programmesUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.programmesUrl)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny(['documents', 'document'])) {
+        return RagResult(
+          text: _withSources(
+            'The Official Document Center in this app indexes '
+            '${catalog.documents.length} verified GRI documents — syllabi, '
+            'regulations, examination papers, prospectus and admission forms. '
+            'Each entry links to its official source.',
+            [_source(VerifiedInstitution.website)],
+          ),
+          sources: [_source(VerifiedInstitution.website)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny([
+        'faculty', 'staff', 'teachers', 'professors', 'faculties',
+      ])) {
+        return RagResult(
+          text: _withSources(
+            'GRI publishes ${catalog.faculty.length} verified faculty profiles '
+            'with designations, schools and specialisations. Browse the '
+            'Faculty Directory in this app or the official administration page.',
+            [_source(VerifiedInstitution.administrationUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.administrationUrl)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny(['schools', 'school'])) {
+        final names = catalog.schools
+            .map((school) => '• ${OfficialText.clean(school.name)}')
+            .take(10)
+            .join('\n');
+        return RagResult(
+          text: _withSources(
+            'GRI has ${catalog.schools.length} schools:\n\n$names',
+            [_source(VerifiedInstitution.schoolsUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.schoolsUrl)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny([
+        'departments', 'department', 'units', 'unit', 'centres', 'centers',
+      ])) {
+        return RagResult(
+          text: _withSources(
+            'GRI publishes ${catalog.units.length} academic units — '
+            'departments, centres, schools and facilities. The full directory '
+            'with head-of-department contacts is on the official Academics page.',
+            [_source(VerifiedInstitution.schoolsUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.schoolsUrl)],
+          confidence: 0.8,
+        );
+      }
+      if (hasAny([
+        'courses', 'course', 'programmes', 'programme', 'programs', 'program',
+        'degrees', 'degree',
+      ])) {
+        return RagResult(
+          text: _withSources(
+            'GRI publishes ${catalog.programmes.length} programmes across '
+            '${catalog.schools.length} schools and ${catalog.units.length} '
+            'academic units. Browse the programme list, eligibility and '
+            'syllabi on the official Academics page.',
+            [_source(VerifiedInstitution.programmesUrl)],
+          ),
+          sources: [_source(VerifiedInstitution.programmesUrl)],
+          confidence: 0.8,
+        );
+      }
+    }
+
+    // Certificate verification is a distinct intent; a bare "certificate"
+    // must not select a certificate-named skill programme.
+    if (hasAny([
+          'certificate', 'certificates', 'esanad', 'digilocker', 'verification',
+          'verify',
+        ]) &&
+        !hasAny([
+          'course', 'courses', 'programme', 'programmes', 'eligibility',
+          'admission', 'admissions', 'apply',
+        ])) {
+      return RagResult(
+        text: _withSources(
+          'Degree certificates, mark sheets and migration certificates are '
+          'verified digitally through the national e-SANAD / DigiLocker '
+          'facility. Application and verification steps are published on the '
+          'official examination page.',
+          [_source(VerifiedInstitution.examinationUrl)],
+        ),
+        sources: [_source(VerifiedInstitution.examinationUrl)],
+        confidence: 0.85,
+      );
     }
 
     // Intent routes come first: they describe published information and always
