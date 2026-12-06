@@ -1042,6 +1042,7 @@ class GriProvider extends ChangeNotifier {
     } else {
       _currentTab = NavigationTab.HOME;
     }
+    unawaited(loadConversationsForCurrentUser());
 
     _persistWorkflowState();
     _showNotification("Switched account to ${account.name} (${account.role})");
@@ -1684,67 +1685,223 @@ class GriProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  // AI Assistant (GRI-Sahayak)
+  // AI Assistant (GRI-Sahayak) — Multi-User Isolated Conversations
+  List<ChatConversation> _conversations = [];
+  String? _activeConversationId;
+  String _chatLanguage = 'auto';
+  bool _isSahayakTyping = false;
+
+  List<ChatConversation> get conversations => List.unmodifiable(_conversations);
+  String? get activeConversationId => _activeConversationId;
+  String get chatLanguage => _chatLanguage;
+  bool get isSahayakTyping => _isSahayakTyping;
+
+  String get _activeChatUserId =>
+      _currentUser?.id ?? _currentUser?.rollNo ?? 'guest';
+
+  void setChatLanguage(String lang) {
+    _chatLanguage = lang;
+    notifyListeners();
+  }
+
+  Future<void> loadConversationsForCurrentUser() async {
+    final uid = _activeChatUserId;
+    final loaded = await LocalDataStoreService.instance.loadUserConversations(uid);
+    _conversations = loaded;
+    if (_conversations.isEmpty) {
+      await createNewConversation(notify: false);
+    } else {
+      _activeConversationId = _conversations.first.id;
+      _sahayakMessages = List<SahayakMessage>.from(_conversations.first.messages);
+    }
+    notifyListeners();
+  }
+
+  Future<void> createNewConversation({bool notify = true}) async {
+    final uid = _activeChatUserId;
+    final now = DateTime.now();
+    final id = 'conv_${now.millisecondsSinceEpoch}';
+    final initMsg = SahayakMessage(
+      id: 'msg_init_${now.millisecondsSinceEpoch}',
+      conversationId: id,
+      text: _chatLanguage == 'ta'
+          ? 'வணக்கம்! நான் காந்திகிராம கிராமியப் பல்கலைக்கழகத்தின் GRI-Sahayak AI உதவியாளர். சேர்க்கை, பாடத்திட்டம், தேர்வுகள், வருகை, விடுதி மற்றும் போக்குவரத்து குறித்து கேளுங்கள்.'
+          : 'Vanakkam! I am GRI-Sahayak, your institutional guide for The Gandhigram Rural Institute (Deemed to be University). Ask me about Admissions 2026, CBCS courses, examinations, attendance criteria, hostels, library facilities, or transport.',
+      isUser: false,
+      source: 'ruraluniv.ac.in',
+      sources: const ['https://ruraluniv.ac.in/'],
+      grounded: true,
+      timestamp: _currentFormattedTime(),
+    );
+    final conv = ChatConversation(
+      id: id,
+      userId: uid,
+      title: 'New Conversation',
+      userRoleSnapshot: currentRole.name,
+      createdAt: now,
+      updatedAt: now,
+      messages: [initMsg],
+    );
+    _conversations.insert(0, conv);
+    _activeConversationId = id;
+    _sahayakMessages = List<SahayakMessage>.from(conv.messages);
+    await LocalDataStoreService.instance.saveUserConversations(uid, _conversations);
+    if (notify) notifyListeners();
+  }
+
+  void selectConversation(String conversationId) {
+    final idx = _conversations.indexWhere((c) => c.id == conversationId);
+    if (idx == -1) return;
+    _activeConversationId = conversationId;
+    _sahayakMessages = List<SahayakMessage>.from(_conversations[idx].messages);
+    notifyListeners();
+  }
+
+  Future<void> renameConversation(String conversationId, String newTitle) async {
+    final trimmed = newTitle.trim();
+    if (trimmed.isEmpty) return;
+    final idx = _conversations.indexWhere((c) => c.id == conversationId);
+    if (idx == -1) return;
+    _conversations[idx] = _conversations[idx].copyWith(
+      title: trimmed,
+      updatedAt: DateTime.now(),
+    );
+    await LocalDataStoreService.instance.saveUserConversations(_activeChatUserId, _conversations);
+    notifyListeners();
+  }
+
+  Future<void> deleteConversation(String conversationId) async {
+    _conversations.removeWhere((c) => c.id == conversationId);
+    unawaited(SupabaseService.instance.deleteCloudConversation(conversationId));
+    if (_conversations.isEmpty) {
+      await createNewConversation(notify: false);
+    } else if (_activeConversationId == conversationId) {
+      _activeConversationId = _conversations.first.id;
+      _sahayakMessages = List<SahayakMessage>.from(_conversations.first.messages);
+    }
+    await LocalDataStoreService.instance.saveUserConversations(_activeChatUserId, _conversations);
+    notifyListeners();
+  }
+
+  void clearSensitiveChatOnLogout() {
+    _conversations = [];
+    _activeConversationId = null;
+    _sahayakMessages = [];
+    _isSahayakTyping = false;
+    notifyListeners();
+  }
+
   String _currentFormattedTime() {
     final now = DateTime.now();
     return "${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}";
   }
 
-  void sendSahayakMessage(String query) {
-    if (query.trim().isEmpty) return;
+  Future<void> sendSahayakMessage(String query) async {
+    final trimmed = query.trim();
+    if (trimmed.isEmpty) return;
     if (_sahayakMessages.isNotEmpty &&
         _sahayakMessages.last.isUser &&
-        _sahayakMessages.last.text == query.trim()) {
-      // Rapid double tap guard on immediate last message only
+        _sahayakMessages.last.text == trimmed) {
       return;
     }
 
-    _sahayakMessages.add(
-      SahayakMessage(
-        id: "msg_${DateTime.now().millisecondsSinceEpoch}",
-        text: query,
-        isUser: true,
-        timestamp: _currentFormattedTime(),
-      ),
-    );
-    notifyListeners();
-    LocalDataStoreService.instance.saveSahayakMessages(_sahayakMessages);
+    if (_activeConversationId == null || _conversations.isEmpty) {
+      await createNewConversation(notify: false);
+    }
 
-    // Retrieval over the institutional corpus (offline, deterministic).
-    Future.delayed(const Duration(milliseconds: 600), () {
+    final userMsg = SahayakMessage(
+      id: "msg_${DateTime.now().millisecondsSinceEpoch}",
+      conversationId: _activeConversationId,
+      text: trimmed,
+      isUser: true,
+      language: _chatLanguage,
+      timestamp: _currentFormattedTime(),
+    );
+
+    _sahayakMessages.add(userMsg);
+    _syncActiveConversation(titleHint: trimmed);
+    _isSahayakTyping = true;
+    notifyListeners();
+
+    // 1. Try authenticated cloud RAG Edge Function first
+    final cloud = await SupabaseService.instance.invokeSahayakChat(
+      query: trimmed,
+      conversationId: _activeConversationId,
+      language: _chatLanguage,
+    );
+
+    SahayakMessage aiMsg;
+    if (cloud != null && cloud['reply'] != null) {
+      final srcs = (cloud['sources'] as List?)?.map((e) => e.toString()).toList() ?? const [];
+      aiMsg = SahayakMessage(
+        id: "msg_ai_${DateTime.now().millisecondsSinceEpoch}",
+        conversationId: _activeConversationId,
+        text: cloud['reply'].toString(),
+        isUser: false,
+        source: srcs.isNotEmpty ? srcs.first : null,
+        sources: srcs,
+        confidence: (cloud['confidence'] as num?)?.toDouble() ?? 0.85,
+        grounded: cloud['grounded'] as bool? ?? srcs.isNotEmpty,
+        timestamp: _currentFormattedTime(),
+      );
+    } else {
+      // 2. Deterministic offline bilingual RAG fallback
       final reply = SahayakKnowledgeEngine.instance.answer(
-        query,
+        trimmed,
         circulars: _circulars,
         routes: _transportRoutes,
+        history: _sahayakMessages,
+        userRole: currentRole.name,
+        courses: _courses,
+        preferredLanguage: _chatLanguage,
       );
-      _sahayakMessages.add(
-        SahayakMessage(
-          id: "msg_ai_${DateTime.now().millisecondsSinceEpoch}",
-          text: reply.text,
-          isUser: false,
-          timestamp: _currentFormattedTime(),
-          source: reply.sources.isNotEmpty ? reply.sources.first : null,
-          confidence: reply.confidence,
-          grounded: reply.grounded,
-        ),
+      aiMsg = SahayakMessage(
+        id: "msg_ai_${DateTime.now().millisecondsSinceEpoch}",
+        conversationId: _activeConversationId,
+        text: reply.text,
+        isUser: false,
+        timestamp: _currentFormattedTime(),
+        source: reply.sources.isNotEmpty ? reply.sources.first : null,
+        sources: reply.sources,
+        confidence: reply.confidence,
+        grounded: reply.grounded,
       );
-      notifyListeners();
-      LocalDataStoreService.instance.saveSahayakMessages(_sahayakMessages);
-    });
+    }
+
+    _isSahayakTyping = false;
+    _sahayakMessages.add(aiMsg);
+    _syncActiveConversation();
+    notifyListeners();
+  }
+
+  void _syncActiveConversation({String? titleHint}) {
+    final idx = _conversations.indexWhere((c) => c.id == _activeConversationId);
+    if (idx == -1) return;
+    final cur = _conversations[idx];
+    final nextTitle = (cur.title == 'New Conversation' && titleHint != null)
+        ? (titleHint.length > 42 ? '${titleHint.substring(0, 42)}...' : titleHint)
+        : cur.title;
+    _conversations[idx] = cur.copyWith(
+      title: nextTitle,
+      updatedAt: DateTime.now(),
+      messages: List<SahayakMessage>.from(_sahayakMessages),
+    );
+    LocalDataStoreService.instance.saveUserConversations(_activeChatUserId, _conversations);
+    LocalDataStoreService.instance.saveSahayakMessages(_sahayakMessages);
+  }
+
+  Future<void> retryLastFailedMessage() async {
+    for (int i = _sahayakMessages.length - 1; i >= 0; i--) {
+      if (_sahayakMessages[i].isUser) {
+        final q = _sahayakMessages[i].text;
+        await sendSahayakMessage(q);
+        return;
+      }
+    }
   }
 
   void clearSahayakHistory() {
-    _sahayakMessages = [
-      SahayakMessage(
-        id: "msg_init",
-        text: "Vanakkam! I am GRI-Sahayak, your institutional guide for The Gandhigram Rural Institute (Deemed to be University). Ask me about Admissions 2026, CBCS courses, examinations, attendance criteria, hostels, library facilities, or transport.",
-        isUser: false,
-        source: "ruraluniv.ac.in",
-        timestamp: _currentFormattedTime(),
-      ),
-    ];
-    LocalDataStoreService.instance.saveSahayakMessages(_sahayakMessages);
-    notifyListeners();
+    createNewConversation();
   }
 
   // ------------------------------------------------------------------

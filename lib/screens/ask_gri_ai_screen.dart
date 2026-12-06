@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/gri_provider.dart';
+import '../services/supabase_service.dart';
 import '../utils/gri_colors.dart';
 import '../utils/gri_motion.dart';
 
@@ -59,6 +60,95 @@ class _AskGriAiScreenState extends State<AskGriAiScreen> {
     _queryController.clear();
     Future.delayed(const Duration(milliseconds: 150), () => _scrollToBottom(animate: true));
     Future.delayed(const Duration(milliseconds: 700), () => _scrollToBottom(animate: true));
+  }
+
+  void _showHistorySheet(BuildContext context, GriProvider provider) {
+    String search = '';
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final filtered = provider.conversations.where((c) {
+            if (search.trim().isEmpty) return true;
+            return c.title.toLowerCase().contains(search.trim().toLowerCase());
+          }).toList();
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          "Conversation History",
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: () {
+                          provider.createNewConversation();
+                          Navigator.of(ctx).pop();
+                        },
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text("New Chat"),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: "Search conversations...",
+                      prefixIcon: Icon(Icons.search, size: 18),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setModalState(() => search = v),
+                  ),
+                  const SizedBox(height: 10),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 320),
+                    child: filtered.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.all(24),
+                            child: Text("No matching conversations."),
+                          )
+                        : ListView.builder(
+                            shrinkWrap: true,
+                            itemCount: filtered.length,
+                            itemBuilder: (_, idx) {
+                              final conv = filtered[idx];
+                              final isActive = conv.id == provider.activeConversationId;
+                              return ListTile(
+                                dense: true,
+                                selected: isActive,
+                                leading: const Icon(Icons.chat_bubble_outline, size: 18),
+                                title: Text(conv.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                subtitle: Text("${conv.userRoleSnapshot} • ${conv.messages.length} msgs"),
+                                trailing: IconButton(
+                                  icon: const Icon(Icons.delete_outline, size: 18),
+                                  tooltip: "Delete conversation",
+                                  onPressed: () {
+                                    provider.deleteConversation(conv.id);
+                                    setModalState(() {});
+                                  },
+                                ),
+                                onTap: () {
+                                  provider.selectConversation(conv.id);
+                                  Navigator.of(ctx).pop();
+                                },
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
   }
 
   void _confirmClearHistory(BuildContext context, GriProvider provider) {
@@ -159,7 +249,7 @@ class _AskGriAiScreenState extends State<AskGriAiScreen> {
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        "Grounded in verified GRI dataset • History saved",
+                        "${provider.currentUser?.name ?? 'Guest'} (${provider.currentRole.name}) • ${SupabaseService.instance.isInitialized ? 'Cloud RAG' : 'Offline RAG'}",
                         style: TextStyle(
                           fontSize: 10.5,
                           color: isDark ? GriColors.darkOnSurfaceVariant : GriColors.onSurfaceVariant,
@@ -167,6 +257,41 @@ class _AskGriAiScreenState extends State<AskGriAiScreen> {
                       ),
                     ],
                   ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: "Response Language",
+                  initialValue: provider.chatLanguage,
+                  onSelected: provider.setChatLanguage,
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'auto', child: Text("Auto (EN/தமிழ்)")),
+                    PopupMenuItem(value: 'en', child: Text("English")),
+                    PopupMenuItem(value: 'ta', child: Text("தமிழ் (Tamil)")),
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                    child: Text(
+                      provider.chatLanguage.toUpperCase(),
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: GriColors.forestPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.history, size: 20),
+                  tooltip: "Conversation History",
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  onPressed: () => _showHistorySheet(context, provider),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.add_comment_outlined, size: 19),
+                  tooltip: "New Conversation",
+                  padding: const EdgeInsets.all(6),
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                  onPressed: () => provider.createNewConversation(),
                 ),
                 if (provider.sahayakMessages.length > 1)
                   IconButton(

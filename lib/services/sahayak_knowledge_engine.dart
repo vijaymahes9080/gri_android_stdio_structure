@@ -203,19 +203,46 @@ class SahayakKnowledgeEngine {
     return content;
   }
 
+  static bool isTamilText(String text) =>
+      RegExp(r'[\u0B80-\u0BFF]').hasMatch(text);
+
+  static String _resolveFollowUp(String q, List<SahayakMessage> history) {
+    final lq = q.toLowerCase();
+    final isShortFollowUp = q.split(RegExp(r'\s+')).length <= 5 &&
+        (lq.contains('more') ||
+            lq.contains('details') ||
+            lq.contains('eligibility') ||
+            lq.contains('apply') ||
+            lq.contains('that') ||
+            lq.contains('it') ||
+            lq.contains('மேலும்') ||
+            lq.contains('விவரம்'));
+    if (!isShortFollowUp || history.isEmpty) return q;
+    for (int i = history.length - 1; i >= 0; i--) {
+      if (history[i].isUser && history[i].text.trim().isNotEmpty) {
+        return '${history[i].text.trim()} $q';
+      }
+    }
+    return q;
+  }
+
   SahayakReply answer(
     String query, {
     List<CircularModel> circulars = const [],
     List<TransportRouteModel> routes = const [],
+    List<SahayakMessage> history = const [],
+    String userRole = 'GUEST',
+    List<CourseModel> courses = const [],
+    String preferredLanguage = 'auto',
   }) {
-    final q = query.trim();
-    if (q.isEmpty) {
+    final rawQ = query.trim();
+    if (rawQ.isEmpty) {
       return const SahayakReply(text: ''); // caller treats as no-op
     }
 
     // Prompt-injection / role-override guard. Never let a query override the
     // assistant's system behavior or impersonate the institution.
-    final injection = _detectPromptInjection(q);
+    final injection = _detectPromptInjection(rawQ);
     if (injection != null) {
       return SahayakReply(
         text: injection,
@@ -223,6 +250,43 @@ class SahayakKnowledgeEngine {
         grounded: false,
         confidence: 0.0,
       );
+    }
+
+    final wantTamil = preferredLanguage == 'ta' ||
+        (preferredLanguage == 'auto' && isTamilText(rawQ));
+    final q = _resolveFollowUp(rawQ, history);
+    final lq = q.toLowerCase();
+
+    // Role-gated personal attendance / hall-ticket query
+    if ((lq.contains('my attendance') ||
+            lq.contains('my hall ticket') ||
+            lq.contains('என் வருகை')) &&
+        !lq.contains('requirement')) {
+      if (userRole != 'STUDENT' && userRole != 'SCHOLAR') {
+        return SahayakReply(
+          text: wantTamil
+              ? 'தனிப்பட்ட வருகை மற்றும் ஹால் டிக்கெட் விவரங்களைப் பார்க்க அங்கீகரிக்கப்பட்ட மாணவர் கணக்கில் உள்நுழையவும்.'
+              : 'Personal attendance and hall-ticket eligibility records are restricted to authenticated Student or Scholar accounts.',
+          sources: const [],
+          grounded: false,
+          confidence: 0.9,
+        );
+      }
+      if (courses.isNotEmpty) {
+        final attended = courses.fold<int>(0, (s, c) => s + c.attendedClasses);
+        final total = courses.fold<int>(0, (s, c) => s + c.totalClasses);
+        final pct = total > 0 ? (attended / total) * 100.0 : 0.0;
+        final eligible = pct >= 75.0;
+        final msg = wantTamil
+            ? 'உங்கள் மொத்த வருகைப் பதிவு: ${pct.toStringAsFixed(1)}% ($attended/$total வகுப்புகள்). ஹால் டிக்கெட் தகுதி: ${eligible ? "தகுதியுடையவர் (>=75%)" : "குறைந்தபட்சம் 75% தேவை"}.'
+            : 'Your current aggregate attendance is ${pct.toStringAsFixed(1)}% ($attended/$total classes). Hall Ticket Status: ${eligible ? "ELIGIBLE (>= 75%)" : "INELIGIBLE (< 75% minimum required)"}.';
+        return SahayakReply(
+          text: msg,
+          sources: const ['app://student_courses'],
+          grounded: true,
+          confidence: 0.98,
+        );
+      }
     }
 
     // Live circulars are matched first so current notices win over static text.
