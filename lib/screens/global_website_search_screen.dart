@@ -550,14 +550,18 @@ class _GlobalWebsiteSearchScreenState extends State<GlobalWebsiteSearchScreen> {
                   const Icon(Icons.verified_outlined,
                       size: 15, color: GriColors.forestPrimary),
                   const SizedBox(width: 6),
-                  Text(
-                    'Verified sources only',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: isDark
-                          ? GriColors.darkOnSurface
-                          : GriColors.onSurface,
+                  Flexible(
+                    child: Text(
+                      'Verified sources only',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? GriColors.darkOnSurface
+                            : GriColors.onSurface,
+                      ),
                     ),
                   ),
                 ],

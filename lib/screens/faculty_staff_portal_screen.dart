@@ -108,9 +108,13 @@ class _FacultyStaffPortalScreenState extends State<FacultyStaffPortalScreen> {
                     children: [
                       Icon(Icons.mail_outline, size: 14, color: GriColors.forestPrimary),
                       SizedBox(width: 5),
-                      Text(
-                        "Staff Webmail",
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                      Flexible(
+                        child: Text(
+                          "Staff Webmail",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                        ),
                       ),
                     ],
                   ),
@@ -136,9 +140,13 @@ class _FacultyStaffPortalScreenState extends State<FacultyStaffPortalScreen> {
                     children: [
                       Icon(Icons.token_outlined, size: 14, color: GriColors.forestPrimary),
                       SizedBox(width: 5),
-                      Text(
-                        "Samarth ERP Portal",
-                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                      Flexible(
+                        child: Text(
+                          "Samarth ERP Portal",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                        ),
                       ),
                     ],
                   ),
@@ -235,10 +243,15 @@ class _FacultyStaffPortalScreenState extends State<FacultyStaffPortalScreen> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
-              "STAFF LEAVE BALANCE & HISTORY",
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: GriColors.forestPrimary, letterSpacing: 0.5),
+            const Expanded(
+              child: Text(
+                "STAFF LEAVE BALANCE & HISTORY",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: GriColors.forestPrimary, letterSpacing: 0.5),
+              ),
             ),
+            const SizedBox(width: 8),
             GriPressable(
               onTap: () => setState(() => _showApplyLeave = !_showApplyLeave),
               child: Container(
@@ -483,8 +496,10 @@ class _FacultyStaffPortalScreenState extends State<FacultyStaffPortalScreen> {
                       color: isDark ? GriColors.darkSurface2 : GriColors.surfaceVariant,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceAround,
+                      spacing: 10,
+                      runSpacing: 4,
                       children: [
                         Text("Present: $presentCount", style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 11.5)),
                         Text("Absent: $absentCount", style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 11.5)),

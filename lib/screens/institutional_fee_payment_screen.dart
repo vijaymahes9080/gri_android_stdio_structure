@@ -215,13 +215,26 @@ class _InstitutionalFeePaymentScreenState extends State<InstitutionalFeePaymentS
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: isSuccess ? Colors.green.shade800 : null,
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isSuccess ? Colors.green.shade800 : null,
+              ),
             ),
           ),
         ],
@@ -273,15 +286,20 @@ class _InstitutionalFeePaymentScreenState extends State<InstitutionalFeePaymentS
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      "OFFICIAL E-COLLECTION PORTAL",
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: Colors.white70,
+                    const Expanded(
+                      child: Text(
+                        "OFFICIAL E-COLLECTION PORTAL",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.8,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
@@ -368,10 +386,15 @@ class _InstitutionalFeePaymentScreenState extends State<InstitutionalFeePaymentS
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      activeFee["name"] as String,
-                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        activeFee["name"] as String,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.bold),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       activeFee["amount"] as String,
                       style: const TextStyle(

@@ -339,12 +339,16 @@ class _CampusFacilitiesScreenState extends State<CampusFacilitiesScreen> {
           children: [
             Icon(icon, size: 14, color: GriColors.forestPrimary),
             const SizedBox(width: 5),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: GriColors.forestPrimary,
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: GriColors.forestPrimary,
+                ),
               ),
             ),
           ],

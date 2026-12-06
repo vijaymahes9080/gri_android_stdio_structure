@@ -306,13 +306,17 @@ class _SchoolsProgrammesHubScreenState extends State<SchoolsProgrammesHubScreen>
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    d.name,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w600,
-                                      color:
-                                          isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                                  Flexible(
+                                    child: Text(
+                                      d.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w600,
+                                        color:
+                                            isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                                      ),
                                     ),
                                   ),
                                   if (fCount > 0) ...[
@@ -455,14 +459,19 @@ class _SchoolsProgrammesHubScreenState extends State<SchoolsProgrammesHubScreen>
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Text(
-                                p.approval.isNotEmpty ? p.approval : "UGC Approved",
-                                style: TextStyle(
-                                  fontSize: 10.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: isDark ? GriColors.darkOnSurface : Colors.black87,
+                              Expanded(
+                                child: Text(
+                                  p.approval.isNotEmpty ? p.approval : "UGC Approved",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: isDark ? GriColors.darkOnSurface : Colors.black87,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 8),
                               Row(
                                 children: [
                                   if (p.syllabi.isNotEmpty) ...[
@@ -1149,15 +1158,20 @@ class _SchoolsProgrammesHubScreenState extends State<SchoolsProgrammesHubScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: GriColors.forestPrimary,
-                  letterSpacing: 0.6,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: GriColors.forestPrimary,
+                    letterSpacing: 0.6,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
