@@ -6,6 +6,7 @@ import '../services/verified_institution_content.dart';
 import '../utils/gri_colors.dart';
 import '../utils/gri_motion.dart';
 import '../utils/gri_url_launcher.dart';
+import '../widgets/gri_campus_map.dart';
 
 /// Official contact and campus location information.
 ///
@@ -137,27 +138,10 @@ class ContactCampusInfoScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                   child: AspectRatio(
                     aspectRatio: 16 / 9,
-                    child: Image.network(
-                      VerifiedInstitution.campusMapImageUrl,
+                    child: GriCampusMap(
                       fit: BoxFit.cover,
-                      loadingBuilder: (_, child, progress) => progress == null
-                          ? child
-                          : Container(
-                              color: GriColors.forestPrimary.withValues(alpha: 0.06),
-                              child: const Center(
-                                  child: CircularProgressIndicator()),
-                            ),
-                      errorBuilder: (_, __, ___) => Container(
-                        color: GriColors.forestPrimary.withValues(alpha: 0.08),
-                        child: const Center(
-                          child: Text(
-                            'Official campus map image unavailable.\n'
-                            'Open it in the browser using the button below.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 11.5),
-                          ),
-                        ),
-                      ),
+                      semanticsLabel:
+                          'Gandhigram campus map, Dindigul District, Tamil Nadu',
                     ),
                   ),
                 ),

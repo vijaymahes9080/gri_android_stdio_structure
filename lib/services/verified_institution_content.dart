@@ -29,6 +29,12 @@ class VerifiedInstitution {
   static const String campusMapImageUrl =
       'https://www.ruraluniv.ac.in/files/includes/aboutgri/map/grimap.png';
 
+  /// Downscaled offline copy of the official campus map (2400px wide) so the
+  /// 54-megapixel original never has to be decoded on-device. The full-size
+  /// [campusMapImageUrl] is still used when the user opens it externally.
+  static const String campusMapAsset =
+      'assets/official/images/gri_campus_map.png';
+
   /// Exact link used by the "View on Google Maps" action on the official site.
   static const String googleMapsUrl =
       'https://www.google.com/maps/place/The+Gandhigram+Rural+Institute/@10.279323,77.934599,17z';

@@ -4,6 +4,7 @@ import '../services/verified_institution_content.dart';
 import '../utils/gri_colors.dart';
 import '../utils/gri_motion.dart';
 import '../utils/gri_url_launcher.dart';
+import '../widgets/gri_campus_map.dart';
 import 'department_detail_screen.dart';
 
 /// Verified campus map and points of interest.
@@ -169,38 +170,10 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         children: [
           AspectRatio(
             aspectRatio: 16 / 10,
-            child: Image.network(
-              VerifiedInstitution.campusMapImageUrl,
+            child: GriCampusMap(
               fit: BoxFit.contain,
-              loadingBuilder: (_, child, progress) {
-                if (progress == null) return child;
-                return Container(
-                  color: GriColors.forestPrimary.withValues(alpha: 0.06),
-                  child: const Center(child: CircularProgressIndicator()),
-                );
-              },
-              errorBuilder: (_, __, ___) => Container(
-                color: GriColors.forestPrimary.withValues(alpha: 0.08),
-                child: const Center(
-                  child: Padding(
-                    padding: EdgeInsets.all(20),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.map_outlined,
-                            size: 40, color: GriColors.forestPrimary),
-                        SizedBox(height: 8),
-                        Text(
-                          'The official map image could not be loaded.\n'
-                          'Open it in the browser instead.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11.5),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
+              semanticsLabel:
+                  'Gandhigram campus map, Dindigul District, Tamil Nadu',
             ),
           ),
           Padding(
