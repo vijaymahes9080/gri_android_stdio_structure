@@ -307,20 +307,27 @@ class SettingsScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      "Text Size",
-                      style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                    const Expanded(
+                      child: Text(
+                        "Text Size",
+                        style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
                     ),
-                    Text(
-                      provider.textScaleFactor == 0.9
-                          ? "Small (90%)"
-                          : (provider.textScaleFactor == 1.15
-                              ? "Large (115%)"
-                              : "Standard (100%)"),
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? GriColors.darkOnSurfaceVariant : GriColors.onSurfaceVariant,
-                        fontWeight: FontWeight.w500,
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        provider.textScaleFactor == 0.9
+                            ? "Small (90%)"
+                            : (provider.textScaleFactor == 1.15
+                                ? "Large (115%)"
+                                : "Standard (100%)"),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? GriColors.darkOnSurfaceVariant : GriColors.onSurfaceVariant,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                   ],
@@ -673,7 +680,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                   title: const Text("GRI Official Mobile Portal", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text("v1.0.0+1 • Production Build", style: TextStyle(fontSize: 11)),
+                  subtitle: const Text("Production Build", style: TextStyle(fontSize: 11)),
                   trailing: const Icon(Icons.verified, color: GriColors.ochrePrimary, size: 18),
                 ),
                 const Divider(height: 12),
