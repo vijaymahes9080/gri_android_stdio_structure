@@ -280,28 +280,35 @@ class SettingsScreen extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
                 ),
                 const SizedBox(height: 8),
-                SegmentedButton<ThemeMode>(
-                  segments: const [
-                    ButtonSegment(
-                      value: ThemeMode.system,
-                      label: Text("System"),
-                      icon: Icon(Icons.brightness_auto, size: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.center,
+                    child: SegmentedButton<ThemeMode>(
+                      segments: const [
+                        ButtonSegment(
+                          value: ThemeMode.system,
+                          label: Text("System"),
+                          icon: Icon(Icons.brightness_auto, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.light,
+                          label: Text("Light"),
+                          icon: Icon(Icons.light_mode, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: ThemeMode.dark,
+                          label: Text("Dark"),
+                          icon: Icon(Icons.dark_mode, size: 16),
+                        ),
+                      ],
+                      selected: {provider.themeMode},
+                      onSelectionChanged: (Set<ThemeMode> newSelection) {
+                        provider.setThemeMode(newSelection.first);
+                      },
                     ),
-                    ButtonSegment(
-                      value: ThemeMode.light,
-                      label: Text("Light"),
-                      icon: Icon(Icons.light_mode, size: 16),
-                    ),
-                    ButtonSegment(
-                      value: ThemeMode.dark,
-                      label: Text("Dark"),
-                      icon: Icon(Icons.dark_mode, size: 16),
-                    ),
-                  ],
-                  selected: {provider.themeMode},
-                  onSelectionChanged: (Set<ThemeMode> newSelection) {
-                    provider.setThemeMode(newSelection.first);
-                  },
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -392,15 +399,18 @@ class SettingsScreen extends StatelessWidget {
                     provider.languageCode == 'ta' ? "தமிழ் (Tamil)" : "English (ஆங்கிலம்)",
                     style: const TextStyle(fontSize: 11),
                   ),
-                  trailing: SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'en', label: Text("EN")),
-                      ButtonSegment(value: 'ta', label: Text("தமிழ்")),
-                    ],
-                    selected: {provider.languageCode},
-                    onSelectionChanged: (newSel) {
-                      provider.setLanguageCode(newSel.first);
-                    },
+                  trailing: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'en', label: Text("EN")),
+                        ButtonSegment(value: 'ta', label: Text("தமிழ்")),
+                      ],
+                      selected: {provider.languageCode},
+                      onSelectionChanged: (newSel) {
+                        provider.setLanguageCode(newSel.first);
+                      },
+                    ),
                   ),
                 ),
                 const Divider(height: 16),

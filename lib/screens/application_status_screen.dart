@@ -203,9 +203,13 @@ class _ApplicationStatusScreenState extends State<ApplicationStatusScreen> {
                   children: [
                     Icon(Icons.switch_account_outlined, size: 16, color: GriColors.forestPrimary),
                     SizedBox(width: 6),
-                    Text(
-                      "Switch to Student / Faculty / Admin Role",
-                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                    Flexible(
+                      child: Text(
+                        "Switch to Student / Faculty / Admin Role",
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: GriColors.forestPrimary),
+                      ),
                     ),
                   ],
                 ),

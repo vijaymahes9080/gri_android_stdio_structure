@@ -284,12 +284,16 @@ class InstitutionalArticleScreen extends StatelessWidget {
                 children: [
                   Icon(Icons.public, color: GriColors.forestPrimary, size: 17),
                   SizedBox(width: 8),
-                  Text(
-                    "View Canonical Web Page on ruraluniv.ac.in",
-                    style: TextStyle(
-                      color: GriColors.forestPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12.5,
+                  Flexible(
+                    child: Text(
+                      "View Canonical Web Page on ruraluniv.ac.in",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: GriColors.forestPrimary,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 ],

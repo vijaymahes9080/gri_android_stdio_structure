@@ -417,7 +417,10 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header Row: Category badge, Urgency, Unread indicator
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
@@ -436,8 +439,7 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                       ),
                     ),
                   ),
-                  if (isUrgent) ...[
-                    const SizedBox(width: 6),
+                  if (isUrgent)
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
                       decoration: BoxDecoration(
@@ -454,8 +456,6 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                         ),
                       ),
                     ),
-                  ],
-                  const Spacer(),
                   Text(
                     item.publishedDate,
                     style: TextStyle(
@@ -463,7 +463,6 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                       color: isDark ? Colors.white60 : GriColors.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(width: 8),
                   if (!isRead)
                     Container(
                       width: 8,
@@ -601,7 +600,11 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -618,7 +621,6 @@ class _NotificationsCenterScreenState extends State<NotificationsCenterScreen> {
                       ),
                     ),
                   ),
-                  const Spacer(),
                   Text(
                     item.publishedDate,
                     style: TextStyle(

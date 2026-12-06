@@ -761,15 +761,20 @@ class _GovernanceLeadershipScreenState extends State<GovernanceLeadershipScreen>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: GriColors.forestPrimary,
-                  letterSpacing: 0.6,
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                    color: GriColors.forestPrimary,
+                    letterSpacing: 0.6,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
@@ -858,12 +863,16 @@ class _GovernanceLeadershipScreenState extends State<GovernanceLeadershipScreen>
             children: [
               const Icon(Icons.schedule, size: 13, color: GriColors.ochrePrimary),
               const SizedBox(width: 4),
-              Text(
-                frequency,
-                style: const TextStyle(
-                  fontSize: 11,
-                  color: GriColors.ochrePrimary,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  frequency,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: GriColors.ochrePrimary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],

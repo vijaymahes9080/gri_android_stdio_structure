@@ -123,9 +123,13 @@ class _OfficialDocumentCenterScreenState extends State<OfficialDocumentCenterScr
                   children: [
                     Icon(Icons.verified_user_outlined, color: GriColors.forestPrimary, size: 20),
                     SizedBox(width: 8),
-                    Text(
-                      "e-SANAD Digital Document Verification",
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                    Flexible(
+                      child: Text(
+                        "e-SANAD Digital Document Verification",
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                      ),
                     ),
                   ],
                 ),
