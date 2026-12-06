@@ -1,5 +1,6 @@
 import '../models/academic_models.dart';
 import 'official_rag_service.dart';
+import 'retrieval_text.dart';
 
 class SahayakReply {
   final String text;
@@ -326,6 +327,7 @@ class SahayakKnowledgeEngine {
     String userRole = 'GUEST',
     List<CourseModel> courses = const [],
     String preferredLanguage = 'auto',
+    String? userCgpa,
   }) {
     final rawQ = query.trim();
     if (rawQ.isEmpty) {
@@ -355,19 +357,46 @@ class SahayakKnowledgeEngine {
     final q = _resolveFollowUp(rawQ, history);
     final lq = q.toLowerCase();
 
-    // Role-gated personal attendance / hall-ticket query
-    if ((lq.contains('my attendance') ||
-            lq.contains('my hall ticket') ||
-            lq.contains('என் வருகை')) &&
-        !lq.contains('requirement')) {
+    // Role-gated personal records (attendance, hall ticket, CGPA/marks).
+    final asksAttendance = RetrievalText.containsAny(q, const [
+      'my attendance', 'my hall ticket', 'my attendance percentage',
+      'என் வருகை',
+    ]);
+    final asksPersonalGrade = RetrievalText.containsAny(q, const [
+      'my cgpa', 'my grade', 'my grades', 'my marks', 'my percentage',
+      'my result', 'my results', 'என் மதிப்பெண்', 'என் சி.ஜி.பி.ஏ',
+    ]);
+    if ((asksAttendance || asksPersonalGrade) &&
+        !RetrievalText.containsTerm(q, 'requirement')) {
       if (userRole != 'STUDENT' && userRole != 'SCHOLAR') {
         return SahayakReply(
           text: wantTamil
-              ? 'தனிப்பட்ட வருகை மற்றும் ஹால் டிக்கெட் விவரங்களைப் பார்க்க அங்கீகரிக்கப்பட்ட மாணவர் கணக்கில் உள்நுழையவும்.'
-              : 'Personal attendance and hall-ticket eligibility records are restricted to authenticated Student or Scholar accounts.',
+              ? 'தனிப்பட்ட வருகை, ஹால் டிக்கெட் மற்றும் மதிப்பெண் விவரங்களைப் பார்க்க அங்கீகரிக்கப்பட்ட மாணவர் கணக்கில் உள்நுழையவும்.'
+              : 'Personal attendance, hall-ticket and grade records are restricted to authenticated Student or Scholar accounts.',
           sources: const [],
           grounded: false,
           confidence: 0.9,
+        );
+      }
+      if (asksPersonalGrade) {
+        final cgpa = (userCgpa ?? '').trim();
+        if (cgpa.isNotEmpty && cgpa.toLowerCase() != 'n/a') {
+          return SahayakReply(
+            text: wantTamil
+                ? 'உங்கள் தற்போதைய CGPA: $cgpa.'
+                : 'Your current CGPA is $cgpa.',
+            sources: const ['app://student_profile'],
+            grounded: true,
+            confidence: 0.98,
+          );
+        }
+        return SahayakReply(
+          text: wantTamil
+              ? 'உங்கள் மதிப்பெண் பதிவு இந்தச் சாதனத்தில் இல்லை. மதிப்பெண் பட்டியலை அதிகாரப்பூர்வ தேர்வுப் பிரிவில் பார்க்கவும்.'
+              : 'I do not have a verified grade record for this session. Please check the official examination portal for your marksheet.',
+          sources: const [],
+          grounded: false,
+          confidence: 0.6,
         );
       }
       if (courses.isNotEmpty) {
@@ -391,22 +420,26 @@ class SahayakKnowledgeEngine {
     // circular text are English-only, so Tamil mode never falls through to
     // them; this keeps the reply language consistent with the user's choice.
     if (wantTamil) {
-      final tlq = q.toLowerCase();
       _KnowledgeEntry? bestTamil;
       var bestTamilScore = 0;
+      var secondTamilScore = 0;
       for (final entry in _corpus) {
         if (entry.answerTa.isEmpty) continue;
         var score = 0;
         for (final keyword in entry.keywords) {
-          if (keyword.length < 3) continue;
-          if (tlq.contains(keyword)) score += 2;
+          if (RetrievalText.containsTerm(q, keyword)) score += 2;
         }
         if (score > bestTamilScore) {
+          secondTamilScore = bestTamilScore;
           bestTamilScore = score;
           bestTamil = entry;
+        } else if (score > secondTamilScore) {
+          secondTamilScore = score;
         }
       }
-      if (bestTamil != null && bestTamilScore >= 2) {
+      if (bestTamil != null &&
+          bestTamilScore >= 2 &&
+          (secondTamilScore == 0 || bestTamilScore > secondTamilScore)) {
         final sourceLine = bestTamil.sources.isNotEmpty
             ? '\n\nமூலம்: ${bestTamil.sources.join('  •  ')}'
             : '';
@@ -420,27 +453,29 @@ class SahayakKnowledgeEngine {
       return _fallbackReplyTamil();
     }
 
-    // Live circulars are matched first so current notices win over static text.
-    for (final circular in circulars) {
-      final hay = '${circular.title} ${circular.category} ${circular.summary}'
-          .toLowerCase();
-      final tokens = _tokenize(q).map((t) => t['token']!).toList();
-      var hits = 0;
-      for (final token in tokens) {
-        if (hay.contains(token)) hits++;
-      }
-      if (tokens.isNotEmpty &&
-          hits >= (tokens.length == 1 && tokens.first.length >= 4 ? 1 : 2)) {
-        return SahayakReply(
-          text:
-              'Current official circular — "${circular.title}" '
-              '(category: ${circular.category}):\n\n${circular.summary}\n\n'
-              'Issued by ${circular.issuedBy}. All live notices are listed on '
-              'the circulars page of the university website.',
-          sources: [_circularsUrl],
-          grounded: true,
-          confidence: 0.95,
-        );
+    // Live circulars answer notice-style questions only. A generic topic query
+    // must never be hijacked just because one word also appears in a circular.
+    if (RetrievalText.isNoticeIntent(q)) {
+      final queryStems = RetrievalText.contentStems(q);
+      for (final circular in circulars) {
+        final hay =
+            '${circular.title} ${circular.category} ${circular.summary}';
+        final titleStems = RetrievalText.contentStems(circular.title);
+        final hits =
+            queryStems.where((stem) => RetrievalText.containsTerm(hay, stem)).length;
+        final titleHits = queryStems.where(titleStems.contains).length;
+        if (queryStems.isNotEmpty && (hits >= 2 || titleHits >= 2)) {
+          return SahayakReply(
+            text:
+                'Current official circular — "${circular.title}" '
+                '(category: ${circular.category}):\n\n${circular.summary}\n\n'
+                'Issued by ${circular.issuedBy}. All live notices are listed on '
+                'the circulars page of the university website.',
+            sources: [_circularsUrl],
+            grounded: true,
+            confidence: 0.95,
+          );
+        }
       }
     }
 

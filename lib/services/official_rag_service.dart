@@ -61,7 +61,7 @@ class OfficialRagService {
     // accreditation data (e.g. "What is my CGPA?").
     final asksPersonalGrade = RetrievalText.containsAny(q, const [
           'my cgpa', 'my grade', 'my grades', 'my marks', 'my percentage',
-          'my result', 'my results', 'एन', 'என் மதிப்பெண்',
+          'my result', 'my results', 'என் மதிப்பெண்',
         ]) &&
         RetrievalText.containsAny(q, const [
           'cgpa', 'grade', 'grades', 'marks', 'percentage', 'result', 'results',
@@ -266,9 +266,9 @@ class OfficialRagService {
           'GRI operates an Anti-Ragging Committee under UGC regulations. '
           'Complaints can be reported confidentially through the national '
           'anti-ragging portal and the committee page on the university site.',
-          [_source(VerifiedInstitution.antiRaggingUrl)],
+          [_source(VerifiedInstitution.cellsUrl)],
         ),
-        sources: [_source(VerifiedInstitution.antiRaggingUrl)],
+        sources: [_source(VerifiedInstitution.cellsUrl)],
         confidence: 0.85,
       );
     }
@@ -299,9 +299,9 @@ class OfficialRagService {
           'Post-matric and other welfare scholarship schemes are listed in the '
           'Scholarships & Welfare hub with their eligibility and the official '
           'application notice. Use only the published application route.',
-          [_source(VerifiedInstitution.scholarshipsUrl)],
+          [_source(VerifiedInstitution.website)],
         ),
-        sources: [_source(VerifiedInstitution.scholarshipsUrl)],
+        sources: [_source(VerifiedInstitution.website)],
         confidence: 0.8,
       );
     }
@@ -323,7 +323,10 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['tender', 'career', 'recruitment', 'job', 'வேலை'])) {
+    if (hasAny([
+      'tender', 'tenders', 'career', 'careers', 'recruitment', 'job', 'jobs',
+      'vacancy', 'வேலை',
+    ])) {
       return RagResult(
         text: _withSources(
           'Official tender and career notices are published on the GRI notice '
@@ -342,7 +345,7 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['fee', 'payment', 'pay', 'கட்டணம்'])) {
+    if (hasAny(['fee', 'fees', 'payment', 'payments', 'கட்டணம்'])) {
       return RagResult(
         text: _withSources(
           'Fee amounts and payment instructions are published by GRI. This app '
@@ -361,7 +364,9 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['research', 'ph.d', 'phd', 'publication', 'ஆராய்ச்சி'])) {
+    if (hasAny([
+      'research', 'phd', 'ph.d', 'publication', 'publications', 'ஆராய்ச்சி',
+    ])) {
       return RagResult(
         text: _withSources(
           'GRI research activity is coordinated through the Research & '
@@ -388,19 +393,68 @@ class OfficialRagService {
     scoreUnits();
     scoreFaculty();
     scoreProgrammes();
-    if (matched.isNotEmpty) {
-      matched.sort((a, b) => b.score.compareTo(a.score));
-      final best = matched.first;
-      if (best.score >= 3) {
-        return RagResult(
-          text: _withSources(best.text, best.sources),
-          sources: best.sources,
-          confidence: best.score >= 6 ? 0.85 : 0.65,
-        );
+
+    if (matched.isEmpty) return null;
+
+    // IDF-weighted scoring: a token that appears in almost every record (e.g.
+    // "department") contributes little, while a distinctive name or programme
+    // contributes a lot. This prevents generic questions from selecting an
+    // arbitrary profile.
+    final documentFrequency = <String, int>{};
+    for (final candidate in matched) {
+      for (final stem in candidate.stems) {
+        if (queryStems.contains(stem)) {
+          documentFrequency[stem] = (documentFrequency[stem] ?? 0) + 1;
+        }
       }
     }
+    final total = matched.length;
+    final idf = <String, double>{};
+    for (final stem in queryStems) {
+      final df = documentFrequency[stem] ?? 0;
+      idf[stem] = math.log((total + 1) / (df + 1)) + 1.0;
+    }
 
-    return null;
+    _CatalogCandidate? best;
+    var bestScore = 0.0;
+    _CatalogCandidate? second;
+    var secondScore = 0.0;
+    for (final candidate in matched) {
+      final overlap = queryStems.where(candidate.stems.contains).toList();
+      if (overlap.isEmpty) continue;
+      final score = overlap.fold<double>(0, (sum, stem) => sum + idf[stem]!);
+      if (score > bestScore) {
+        second = best;
+        secondScore = bestScore;
+        best = candidate;
+        bestScore = score;
+      } else if (score > secondScore) {
+        second = candidate;
+        secondScore = score;
+      }
+    }
+    if (best == null) return null;
+
+    final bestOverlap = queryStems.where(best.stems.contains).toList();
+    final onlyTitleToken = bestOverlap.length == 1 &&
+        (best.titleStems.contains(bestOverlap.first) ||
+            ((documentFrequency[bestOverlap.first] ?? 0) == 1 &&
+                bestOverlap.first.length >= 8));
+
+    // Require either two independent matching concepts or one distinctive
+    // title token. A single generic word is not enough to name a person,
+    // programme or department.
+    if (bestOverlap.length < 2 && !onlyTitleToken) return null;
+    if (bestScore < 2.0) return null;
+
+    // Ambiguous matches (two records equally plausible) must not be guessed.
+    if (secondScore > 0 && bestScore < secondScore * 1.12) return null;
+
+    return RagResult(
+      text: _withSources(best.text, best.sources),
+      sources: best.sources,
+      confidence: bestScore >= 4.0 ? 0.85 : 0.6,
+    );
   }
 
   String _unitAnswer(OfficialUnit unit, OfficialCatalogService catalog) {
@@ -462,13 +516,15 @@ class OfficialRagService {
   }
 }
 
-class _CatalogMatch {
-  final int score;
+class _CatalogCandidate {
+  final Set<String> titleStems;
+  final Set<String> stems;
   final String text;
   final List<String> sources;
 
-  const _CatalogMatch({
-    required this.score,
+  const _CatalogCandidate({
+    required this.titleStems,
+    required this.stems,
     required this.text,
     required this.sources,
   });
