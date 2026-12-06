@@ -117,13 +117,16 @@ class _AdmissionsProspectusScreenState extends State<AdmissionsProspectusScreen>
                                   ),
                                 ),
                               ),
-                              Text(
-                                "Size: ${p['size']}",
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isDark ? GriColors.darkOnSurfaceVariant : Colors.grey.shade700,
+                              Flexible(
+                                child: Text(
+                                  "Size: ${p['size']}",
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.right,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark ? GriColors.darkOnSurfaceVariant : Colors.grey.shade700,
+                                  ),
                                 ),
                               ),
                             ],

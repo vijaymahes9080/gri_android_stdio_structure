@@ -111,22 +111,27 @@ class InstitutionalArticleScreen extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: GriColors.forestPrimary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Text(
-                          resolvedCategory.toUpperCase(),
-                          style: const TextStyle(
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.bold,
-                            color: GriColors.forestPrimary,
-                            letterSpacing: 0.3,
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: GriColors.forestPrimary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            resolvedCategory.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: GriColors.forestPrimary,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       const Spacer(),
                       const Icon(Icons.verified, size: 15, color: GriColors.ochrePrimary),
                       const SizedBox(width: 4),
@@ -194,12 +199,16 @@ class InstitutionalArticleScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.description, size: 18, color: GriColors.forestPrimary),
                       const SizedBox(width: 8),
-                      Text(
-                        "Executive Summary & Directives",
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                      Flexible(
+                        child: Text(
+                          "Executive Summary & Directives",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            color: isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                          ),
                         ),
                       ),
                     ],
@@ -245,13 +254,17 @@ class InstitutionalArticleScreen extends StatelessWidget {
                     children: [
                       const Icon(Icons.folder_open, size: 17, color: GriColors.forestPrimary),
                       const SizedBox(width: 6),
-                      Text(
-                        "OFFICIAL ATTACHED DOCUMENTS (${resolvedDocs.length})",
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 12,
-                          color: GriColors.forestPrimary,
-                          letterSpacing: 0.5,
+                      Flexible(
+                        child: Text(
+                          "OFFICIAL ATTACHED DOCUMENTS (${resolvedDocs.length})",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                            color: GriColors.forestPrimary,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                     ],

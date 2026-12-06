@@ -213,10 +213,15 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        "DIRECTORATE PUBLISHING DESK",
-                        style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: GriColors.forestPrimary, letterSpacing: 0.5),
+                      const Expanded(
+                        child: Text(
+                          "DIRECTORATE PUBLISHING DESK",
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 11.5, color: GriColors.forestPrimary, letterSpacing: 0.5),
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       GriPressable(
                         onTap: () => setState(() => _showPublishForm = !_showPublishForm),
                         child: Container(

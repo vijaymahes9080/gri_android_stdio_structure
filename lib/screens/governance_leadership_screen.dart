@@ -557,12 +557,16 @@ class _GovernanceLeadershipScreenState extends State<GovernanceLeadershipScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              d.name,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                            Flexible(
+                              child: Text(
+                                d.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? GriColors.darkOnSurface : GriColors.forestPrimary,
+                                ),
                               ),
                             ),
                             if (facultyCount > 0) ...[
