@@ -89,6 +89,7 @@ class SahayakKnowledgeEngine {
       [
         'exam', 'exams', 'examination', 'hall', 'ticket', 'hallticket',
         'result', 'results', 'timetable', 'schedule', 'coe',
+        'தேர்வு', 'ஹால்', 'டிக்கெட்', 'முடிவு', 'அட்டவணை',
       ],
       'End-semester examinations are conducted under the Choice Based Credit '
           'System (CBCS). Hall tickets are issued only to students holding at '
@@ -97,88 +98,145 @@ class SahayakKnowledgeEngine {
           'certificate request forms are published by the Controller of '
           'Examinations.',
       [_circularsUrl, _cbcsUrl],
+      answerTa: 'இறுதி செமஸ்டர் தேர்வுகள் தேர்வு அடிப்படையிலான கிரெடிட் '
+          'முறையின் (CBCS) கீழ் நடைபெறுகின்றன. ஒவ்வொரு பாடத்திலும் '
+          'குறைந்தது 75% வருகை உள்ள மாணவர்களுக்கு மட்டுமே ஹால் டிக்கெட் '
+          'வழங்கப்படும்; இந்த செயலியின் கல்விப் பிரிவில் இருந்து '
+          'உருவாக்கலாம். மாற்றுச் சான்றிதழ் மற்றும் நகல் சான்றிதழ் '
+          'விண்ணப்பப் படிவங்களை தேர்வுக் கட்டுப்பாட்டாளர் அலுவலகம் '
+          'வெளியிடுகிறது.',
     ),
     const _KnowledgeEntry(
       [
         'attendance', 'condonation', 'shortage', 'leave',
+        'வருகை', 'விடுப்பு', 'குறைவு',
       ],
       'Academic regulations require a minimum of 75% attendance in each '
           'course to become eligible for end-semester examinations. '
           'Condonation of shortage between 65% and 74% may be considered by '
           'the Vice-Chancellor on certified medical grounds.',
       [_cbcsUrl],
+      answerTa: 'கல்வி விதிமுறைகளின்படி, இறுதி செமஸ்டர் தேர்வுகளுக்கு '
+          'தகுதி பெற ஒவ்வொரு பாடத்திலும் குறைந்தது 75% வருகை தேவை. '
+          'சான்றளிக்கப்பட்ட மருத்துவ காரணங்களுக்காக 65% முதல் 74% வரை '
+          'வருகை குறைபாட்டிற்கு துணைவேந்தர் பரிசீலனையில் விலக்கு '
+          'அளிக்கப்படலாம்.',
     ),
     const _KnowledgeEntry(
       [
         'hostel', 'hostels', 'mess', 'residence', 'accommodation', 'rebate',
         'warden', 'stay',
+        'விடுதி', 'தங்குமிடம்', 'உணவு', 'வார்டன்',
       ],
       'GRI publishes its hostel and residential facilities on the official '
           'infrastructure page. Hostel allotment, mess rules and fee details '
           'are administered by the university. This app does not display '
           'official allotment records.',
       [_siteUrl, 'https://ruraluniv.ac.in/page/infrastructure#hostels'],
+      answerTa: 'GRI தனது விடுதி மற்றும் தங்குமிட வசதிகளை அதிகாரப்பூர்வ '
+          'உள்கட்டமைப்பு பக்கத்தில் வெளியிடுகிறது. விடுதி ஒதுக்கீடு, '
+          'உணவுக்கூட விதிகள் மற்றும் கட்டண விவரங்களை பல்கலைக்கழகம் '
+          'நிர்வகிக்கிறது. இந்த செயலி அதிகாரப்பூர்வ ஒதுக்கீட்டு '
+          'பதிவுகளை காட்டாது.',
     ),
     const _KnowledgeEntry(
-      ['bus', 'transport', 'route', 'routes', 'pass', 'commute', 'driver'],
+      [
+        'bus', 'transport', 'route', 'routes', 'pass', 'commute', 'driver',
+        'பேருந்து', 'போக்குவரத்து', 'வழித்தடம்', 'பயணம்',
+      ],
       'Campus transport routes and semester bus-pass instructions are published '
           'by the university. Current timings and routes must be confirmed with '
           'the official campus administration; this app does not invent route '
           'schedules.',
       [_siteUrl, 'https://ruraluniv.ac.in/page/about-gri#location-map'],
+      answerTa: 'வளாக போக்குவரத்து வழித்தடங்கள் மற்றும் செமஸ்டர் பேருந்து '
+          'அனுமதிச் சீட்டு வழிமுறைகளை பல்கலைக்கழகம் வெளியிடுகிறது. '
+          'தற்போதைய நேரங்கள் மற்றும் வழித்தடங்களை அதிகாரப்பூர்வ வளாக '
+          'நிர்வாகத்துடன் உறுதிப்படுத்த வேண்டும்; இந்த செயலி வழித்தட '
+          'அட்டவணைகளை கற்பனையாக உருவாக்காது.',
     ),
     const _KnowledgeEntry(
       [
         'library', 'book', 'books', 'journal', 'journals', 'digital',
         'repository', 'ieee',
+        'நூலகம்', 'புத்தகம்', 'இதழ்', 'மின்னணு',
       ],
       'The Dr. G.R. Library (Central Library) is the university library. The '
           'official library page lists its collections, e-resources and service '
           'information. Current opening hours and borrowing rules should be '
           'confirmed on that page.',
       [_libraryUrl],
+      answerTa: 'டாக்டர் ஜி.ஆர். நூலகம் (மத்திய நூலகம்) பல்கலைக்கழக '
+          'நூலகமாகும். அதிகாரப்பூர்வ நூலக பக்கம் அதன் தொகுப்புகள், '
+          'மின்னணு வளங்கள் மற்றும் சேவை தகவல்களை பட்டியலிடுகிறது. '
+          'தற்போதைய வேலை நேரங்கள் மற்றும் கடன் விதிகளை அந்த பக்கத்தில் '
+          'உறுதிப்படுத்த வேண்டும்.',
     ),
     const _KnowledgeEntry(
       [
         'certificate', 'certificates', 'verification', 'verify', 'authentic',
         'transcript', 'degree', 'marksheet', 'esanad', 'e-sanad', 'migration',
+        'சான்று', 'சரிபார்ப்பு', 'பட்டம்', 'மதிப்பெண்',
       ],
       'Degree certificates, statements of marks and transcripts are verified '
           'digitally through the National e-SANAD / DigiLocker facility. Follow '
           'the instructions published on the GRI examination page for '
           'certificate applications and verification.',
       [_esanadUrl],
+      answerTa: 'பட்டச் சான்றிதழ்கள், மதிப்பெண் பட்டியல்கள் மற்றும் '
+          'மாற்றுச் சான்றிதழ்கள் தேசிய e-SANAD / DigiLocker வசதி மூலம் '
+          'டிஜிட்டல் முறையில் சரிபார்க்கப்படுகின்றன. சான்றிதழ் விண்ணப்பங்கள் '
+          'மற்றும் சரிபார்ப்புக்கான வழிமுறைகளை GRI தேர்வு பக்கத்தில் '
+          'பின்பற்றவும்.',
     ),
     const _KnowledgeEntry(
-      ['nirf', 'ranking', 'rank', 'naac', 'accreditation', 'grade'],
+      [
+        'nirf', 'ranking', 'rank', 'naac', 'accreditation', 'grade',
+        'தரவரிசை', 'அங்கீகாரம்', 'தரம்', 'மதிப்பீடு',
+      ],
       'The Gandhigram Rural Institute is accredited by NAAC with an A++ Grade '
           'in its 4th cycle (2025), with a CGPA of 3.58. NAAC, NIRF and ranking '
           'disclosures are published on the official disclosures page.',
       [_nirfUrl],
+      answerTa: 'காந்திகிராம் கிராமிய பல்கலைக்கழகம் NAAC-ஆல் A++ தரத்தில் '
+          '4வது சுழற்சியில் (2025) 3.58 CGPA உடன் அங்கீகரிக்கப்பட்டுள்ளது. '
+          'NAAC, NIRF மற்றும் தரவரிசை விவரங்கள் அதிகாரப்பூர்வ '
+          'வெளிப்படுத்தல் பக்கத்தில் வெளியிடப்படுகின்றன.',
     ),
     const _KnowledgeEntry(
       [
         'ragging', 'antiragging', 'anti', 'harassment', 'complaint',
         'discipline',
+        'ராகிங்', 'துன்புறுத்தல்', 'புகார்', 'ஒழுக்கம்',
       ],
       'GRI operates an Anti-Ragging Committee under UGC regulations. '
           'Complaints can be reported confidentially through the national '
           'anti-ragging portal and the committee page on the university site.',
       [_antiRaggingUrl],
+      answerTa: 'GRI UGC விதிமுறைகளின் கீழ் ராகிங் தடுப்பு குழுவை '
+          'இயக்குகிறது. புகார்களை தேசிய ராகிங் தடுப்பு இணையதளம் மற்றும் '
+          'பல்கலைக்கழக தளத்தில் உள்ள குழு பக்கம் மூலம் ரகசியமாக '
+          'தெரிவிக்கலாம்.',
     ),
     const _KnowledgeEntry(
       [
         'scholarship', 'scholarships', 'stipend', 'fellowship', 'welfare',
+        'உதவித்தொகை', 'கல்வி உதவி', 'நலன்', 'ஊக்கத்தொகை',
       ],
       'Students can access post-matric and other welfare scholarship schemes; '
           'the Scholarships & Welfare hub lists each scheme with eligibility '
           'and the official application notice.',
       [_siteUrl],
+      answerTa: 'மாணவர்கள் மெட்ரிக் பின் மற்றும் பிற நலத்திட்ட கல்வி '
+          'உதவித்தொகைகளைப் பெறலாம்; கல்வி உதவித்தொகை & நலன் பிரிவு '
+          'ஒவ்வொரு திட்டத்தையும் தகுதி மற்றும் அதிகாரப்பூர்வ விண்ணப்ப '
+          'அறிவிப்புடன் பட்டியலிடுகிறது.',
     ),
     const _KnowledgeEntry(
       [
         'gandhi', 'nai', 'talim', 'history', 'founded', 'founding', '1947',
         'heritage', 'philosophy', 'soundram', 'ramachandran',
+        'வரலாறு', 'தத்துவம்', 'நிறுவனம்', 'தொடக்கம்',
       ],
       'Founded as Gandhigram in 1947 by the Gandhian workers Dr. T. S. Soundram '
           'and Dr. G. Ramachandran, the institute was established in 1956 and '
@@ -186,14 +244,27 @@ class SahayakKnowledgeEngine {
           'philosophy that integrates teaching, research and extension for '
           'rural transformation.',
       [_siteUrl],
+      answerTa: '1947-இல் காந்தியவாதிகளான டாக்டர் டி.எஸ். சவுந்தரம் மற்றும் '
+          'டாக்டர் ஜி. ராமச்சந்திரன் ஆகியோரால் காந்திகிராமமாக '
+          'தொடங்கப்பட்ட இந்நிறுவனம் 1956-இல் நிறுவப்பட்டு 1976-இல் '
+          'பல்கலைக்கழகமாக மாறியது. கிராமப்புற மாற்றத்திற்காக கற்பித்தல், '
+          'ஆராய்ச்சி மற்றும் விரிவாக்கத்தை இணைக்கும் நை தாலிம் '
+          'தத்துவத்தை பின்பற்றுகிறது.',
     ),
     const _KnowledgeEntry(
-      ['contact', 'address', 'phone', 'email', 'office', 'reach', 'location'],
+      [
+        'contact', 'address', 'phone', 'email', 'office', 'reach', 'location',
+        'தொடர்பு', 'முகவரி', 'இடம்', 'அலுவலகம்',
+      ],
       'The Gandhigram Rural Institute (Deemed to be University) is located at '
           'Gandhigram, Dindigul District, Tamil Nadu 624302. Department-wise '
           'contacts and the administrative directory are available in the '
           '"More" section of this app.',
       [_siteUrl],
+      answerTa: 'காந்திகிராம் கிராமிய பல்கலைக்கழகம், காந்திகிராம், '
+          'திண்டுக்கல் மாவட்டம், தமிழ்நாடு 624302-இல் அமைந்துள்ளது. துறை '
+          'வாரியான தொடர்புகள் மற்றும் நிர்வாக அடைவு இந்த செயலியின் '
+          '"More" பிரிவில் கிடைக்கின்றன.',
     ),
   ];
 
@@ -261,20 +332,26 @@ class SahayakKnowledgeEngine {
       return const SahayakReply(text: ''); // caller treats as no-op
     }
 
+    final wantTamil = preferredLanguage == 'ta' ||
+        (preferredLanguage == 'auto' && isTamilText(rawQ));
+
     // Prompt-injection / role-override guard. Never let a query override the
     // assistant's system behavior or impersonate the institution.
     final injection = _detectPromptInjection(rawQ);
     if (injection != null) {
       return SahayakReply(
-        text: injection,
+        text: wantTamil
+            ? 'இந்தக் கோரிக்கையை என்னால் நிறைவேற்ற முடியாது. நான் GRI-Sahayak '
+                'நிறுவன உதவியாளர்; காந்திகிராம் கிராமிய பல்கலைக்கழகம் '
+                'பற்றிய சரிபார்க்கப்பட்ட கேள்விகளுக்கு மட்டுமே அதிகாரப்பூர்வ '
+                'ஆதாரங்களைப் பயன்படுத்தி பதிலளிப்பேன்.'
+            : injection,
         sources: const [],
         grounded: false,
         confidence: 0.0,
       );
     }
 
-    final wantTamil = preferredLanguage == 'ta' ||
-        (preferredLanguage == 'auto' && isTamilText(rawQ));
     final q = _resolveFollowUp(rawQ, history);
     final lq = q.toLowerCase();
 
@@ -308,6 +385,39 @@ class SahayakKnowledgeEngine {
           confidence: 0.98,
         );
       }
+    }
+
+    // Tamil answers: score the localised corpus directly. The English RAG and
+    // circular text are English-only, so Tamil mode never falls through to
+    // them; this keeps the reply language consistent with the user's choice.
+    if (wantTamil) {
+      final tlq = q.toLowerCase();
+      _KnowledgeEntry? bestTamil;
+      var bestTamilScore = 0;
+      for (final entry in _corpus) {
+        if (entry.answerTa.isEmpty) continue;
+        var score = 0;
+        for (final keyword in entry.keywords) {
+          if (keyword.length < 3) continue;
+          if (tlq.contains(keyword)) score += 2;
+        }
+        if (score > bestTamilScore) {
+          bestTamilScore = score;
+          bestTamil = entry;
+        }
+      }
+      if (bestTamil != null && bestTamilScore >= 2) {
+        final sourceLine = bestTamil.sources.isNotEmpty
+            ? '\n\nமூலம்: ${bestTamil.sources.join('  •  ')}'
+            : '';
+        return SahayakReply(
+          text: '${bestTamil.answerTa}$sourceLine',
+          sources: bestTamil.sources,
+          grounded: true,
+          confidence: 0.8,
+        );
+      }
+      return _fallbackReplyTamil();
     }
 
     // Live circulars are matched first so current notices win over static text.
@@ -395,6 +505,20 @@ class SahayakKnowledgeEngine {
           'library, scholarships, NIRF/NAAC data and anti-ragging policy. For '
           'anything outside that scope please use the Official Portals '
           'gateway or the university site.',
+      grounded: false,
+      confidence: 0.35,
+    );
+  }
+
+  SahayakReply _fallbackReplyTamil() {
+    return const SahayakReply(
+      text:
+          'இந்தக் கேள்விக்கு என்னிடம் சரிபார்க்கப்பட்ட தகவல் இல்லை. சேர்க்கை, '
+          'தேர்வுகள், ஹால் டிக்கெட், வருகை விதிகள், சான்றிதழ் சரிபார்ப்பு, '
+          'விடுதிகள், போக்குவரத்து, நூலகம், கல்வி உதவித்தொகை, NIRF/NAAC '
+          'தரவு மற்றும் ராகிங் தடுப்புக் கொள்கை பற்றி பதிலளிக்க முடியும். '
+          'இவற்றுக்கு அப்பாற்பட்ட விஷயங்களுக்கு அதிகாரப்பூர்வ இணையதளத்தைப் '
+          'பயன்படுத்தவும்.',
       grounded: false,
       confidence: 0.35,
     );

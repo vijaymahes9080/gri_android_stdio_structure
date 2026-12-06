@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import '../models/official_models.dart';
 import 'official_catalog_service.dart';
+import 'retrieval_text.dart';
 import 'verified_institution_content.dart';
 
 /// A grounded answer produced from the verified official catalogue.
@@ -46,76 +49,94 @@ class OfficialRagService {
     final catalog = OfficialCatalogService.instance;
     if (!catalog.isLoaded) return null;
 
-    final q = OfficialText.clean(query).toLowerCase();
+    final q = OfficialText.clean(query);
     if (q.trim().isEmpty) return null;
-    final tokens = q
-        .split(RegExp(r'[^a-z0-9\u0B80-\u0BFF]+'))
-        .where((t) => t.length >= 2)
-        .toList();
+    final queryStemList = RetrievalText.contentStems(q);
+    final queryStems = queryStemList.toSet();
+    if (queryStems.isEmpty) return null;
 
-    bool hasAny(List<String> needles) =>
-        needles.any((n) => q.contains(n));
+    bool hasAny(List<String> needles) => RetrievalText.containsAny(q, needles);
 
-    final matched = <_CatalogMatch>[];
+    // Personal academic queries must never be answered with institutional
+    // accreditation data (e.g. "What is my CGPA?").
+    final asksPersonalGrade = RetrievalText.containsAny(q, const [
+          'my cgpa', 'my grade', 'my grades', 'my marks', 'my percentage',
+          'my result', 'my results', 'एन', 'என் மதிப்பெண்',
+        ]) &&
+        RetrievalText.containsAny(q, const [
+          'cgpa', 'grade', 'grades', 'marks', 'percentage', 'result', 'results',
+          'மதிப்பெண்', 'சி.ஜி.பி.ஏ',
+        ]);
+
+    final matched = <_CatalogCandidate>[];
+    void addCandidate({
+      required String title,
+      required String haystack,
+      required String text,
+      required List<String> sources,
+    }) {
+      final stems = RetrievalText.contentStems(haystack).toSet();
+      if (stems.isEmpty) return;
+      matched.add(_CatalogCandidate(
+        titleStems: RetrievalText.contentStems(title).toSet(),
+        stems: stems,
+        text: text,
+        sources: sources,
+      ));
+    }
+
     void scoreUnits() {
       for (final u in catalog.units) {
-        final hay = '${u.name} ${u.type} ${u.description}'.toLowerCase();
-        final hits = tokens.where((t) => t.length >= 3 && hay.contains(t)).length;
-        if (hits > 0) {
-          matched.add(_CatalogMatch(
-            score: hits * 3,
-            text: _unitAnswer(u, catalog),
-            sources: [_source(u.url)],
-          ));
-        }
+        addCandidate(
+          title: u.name,
+          haystack: '${u.name} ${u.type} ${u.description}',
+          text: _unitAnswer(u, catalog),
+          sources: [_source(u.url)],
+        );
       }
     }
 
     void scoreFaculty() {
       for (final f in catalog.faculty) {
-        final hay =
-            '${f.name} ${f.designation} ${f.specialization} ${f.qualifications}'
-                .toLowerCase();
-        final hits = tokens.where((t) => t.length >= 3 && hay.contains(t)).length;
-        if (hits > 0) {
-          matched.add(_CatalogMatch(
-            score: hits * 4,
-            text: _facultyAnswer(f),
-            sources: [
-              _source(f.profileUrl.isNotEmpty
-                  ? f.profileUrl
-                  : (f.affiliations.isNotEmpty
-                      ? f.affiliations.first.sourceUrl
-                      : VerifiedInstitution.administrationUrl)),
-            ],
-          ));
-        }
+        addCandidate(
+          title: f.name,
+          haystack:
+              '${f.name} ${f.designation} ${f.specialization} ${f.qualifications}',
+          text: _facultyAnswer(f),
+          sources: [
+            _source(f.profileUrl.isNotEmpty
+                ? f.profileUrl
+                : (f.affiliations.isNotEmpty
+                    ? f.affiliations.first.sourceUrl
+                    : VerifiedInstitution.administrationUrl)),
+          ],
+        );
       }
     }
 
     void scoreProgrammes() {
       for (final p in catalog.programmes) {
-        final hay =
-            '${p.displayName} ${p.name} ${p.group} ${p.tags.join(' ')}'
-                .toLowerCase();
-        final hits = tokens.where((t) => t.length >= 3 && hay.contains(t)).length;
-        if (hits > 0) {
-          matched.add(_CatalogMatch(
-            score: hits * 3,
-            text: _programmeAnswer(p, catalog),
-            sources: [
-              _source(p.officialUrl.isNotEmpty
-                  ? p.officialUrl
-                  : VerifiedInstitution.programmesUrl),
-            ],
-          ));
-        }
+        addCandidate(
+          title: '${p.displayName} ${p.name}',
+          haystack: '${p.displayName} ${p.name} ${p.group} ${p.tags.join(' ')}',
+          text: _programmeAnswer(p, catalog),
+          sources: [
+            _source(p.officialUrl.isNotEmpty
+                ? p.officialUrl
+                : VerifiedInstitution.programmesUrl),
+          ],
+        );
       }
     }
 
     // Intent routes come first: they describe published information and always
-    // carry an official source.
-    if (hasAny(['admission', 'apply', 'eligibility', 'prospectus', 'சேர்க்கை', 'விண்ணப்ப', 'சேர'])) {
+    // carry an official source. Terms are matched on token boundaries, never
+    // as substrings.
+    if (hasAny([
+      'admission', 'admissions', 'cuet', 'entrance', 'prospectus',
+      'eligibility', 'enroll', 'enrollment', 'சேர்க்கை', 'விண்ணப்பம்',
+      'நுழைவு',
+    ])) {
       return RagResult(
         text: _withSources(
           'Admissions are handled by GRI through the official process published '
@@ -136,7 +157,11 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['naac', 'nirf', 'rank', 'accreditation', 'cgpa', 'grade', 'தரச்சான்று'])) {
+    if (!asksPersonalGrade &&
+        hasAny([
+          'naac', 'nirf', 'ranking', 'rank', 'accreditation', 'cgpa', 'grade',
+          'தரவரிசை', 'அங்கீகாரம்', 'தரச்சான்று',
+        ])) {
       return RagResult(
         text: _withSources(
           'GRI is accredited by NAAC with an A++ Grade in its 4th cycle '
@@ -149,7 +174,10 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['library', 'book', 'journal', 'நூலகம்', 'புத்தகம்'])) {
+    if (hasAny([
+      'library', 'book', 'books', 'journal', 'journals', 'repository', 'ieee',
+      'நூலகம்', 'புத்தகம்', 'இதழ்',
+    ])) {
       return RagResult(
         text: _withSources(
           'The Dr. G.R. Library (Central Library) is the university library. '
@@ -164,7 +192,10 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['hostel', 'mess', 'accommodation', 'விடுதி', 'உணவு'])) {
+    if (hasAny([
+      'hostel', 'hostels', 'mess', 'accommodation', 'residence', 'warden',
+      'விடுதி', 'தங்குமிடம்', 'உணவு',
+    ])) {
       return RagResult(
         text: _withSources(
           'GRI publishes its hostel and residential facilities on the official '
@@ -184,7 +215,11 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['exam', 'result', 'hall ticket', 'timetable', 'தேர்வு', 'முடிவு'])) {
+    if (hasAny([
+      'exam', 'exams', 'examination', 'examinations', 'result', 'results',
+      'hall ticket', 'hall tickets', 'timetable', 'schedule', 'தேர்வு',
+      'முடிவு', 'அட்டவணை',
+    ])) {
       return RagResult(
         text: _withSources(
           'End-semester examinations follow the Choice Based Credit System '
@@ -206,7 +241,10 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['contact', 'phone', 'email', 'address', 'location', 'தொடர்பு', 'முகவரி'])) {
+    if (hasAny([
+      'contact', 'phone', 'email', 'address', 'location', 'தொடர்பு',
+      'முகவரி', 'இடம்',
+    ])) {
       return RagResult(
         text: _withSources(
           'The Gandhigram Rural Institute is located at '
@@ -219,7 +257,58 @@ class OfficialRagService {
       );
     }
 
-    if (hasAny(['event', 'seminar', 'conference', 'workshop', 'நிகழ்வு'])) {
+    if (hasAny([
+      'ragging', 'antiragging', 'anti-ragging', 'harassment', 'complaint',
+      'complaints', 'discipline', 'ராகிங்', 'துன்புறுத்தல்', 'புகார்',
+    ])) {
+      return RagResult(
+        text: _withSources(
+          'GRI operates an Anti-Ragging Committee under UGC regulations. '
+          'Complaints can be reported confidentially through the national '
+          'anti-ragging portal and the committee page on the university site.',
+          [_source(VerifiedInstitution.antiRaggingUrl)],
+        ),
+        sources: [_source(VerifiedInstitution.antiRaggingUrl)],
+        confidence: 0.85,
+      );
+    }
+
+    if (hasAny([
+      'bus', 'transport', 'route', 'routes', 'commute', 'பேருந்து',
+      'போக்குவரத்து', 'வழித்தடம்',
+    ])) {
+      return RagResult(
+        text: _withSources(
+          'Campus transport routes and semester bus-pass instructions are '
+          'published by the university. Current timings and routes must be '
+          'confirmed with the official campus administration; this app does '
+          'not invent route schedules.',
+          [_source('${VerifiedInstitution.contactUrl}')],
+        ),
+        sources: [_source(VerifiedInstitution.contactUrl)],
+        confidence: 0.75,
+      );
+    }
+
+    if (hasAny([
+      'scholarship', 'scholarships', 'stipend', 'fellowship', 'welfare',
+      'உதவித்தொகை', 'கல்வி உதவி', 'நலன்',
+    ])) {
+      return RagResult(
+        text: _withSources(
+          'Post-matric and other welfare scholarship schemes are listed in the '
+          'Scholarships & Welfare hub with their eligibility and the official '
+          'application notice. Use only the published application route.',
+          [_source(VerifiedInstitution.scholarshipsUrl)],
+        ),
+        sources: [_source(VerifiedInstitution.scholarshipsUrl)],
+        confidence: 0.8,
+      );
+    }
+
+    if (hasAny([
+      'event', 'events', 'seminar', 'conference', 'workshop', 'நிகழ்வு',
+    ])) {
       final top = VerifiedContent.events.take(3);
       final body = top
           .map((e) => '• ${e.title} — ${e.dateDisplay} (${e.detail})')
