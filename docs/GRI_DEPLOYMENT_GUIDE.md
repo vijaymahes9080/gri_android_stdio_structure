@@ -22,3 +22,4 @@
    ```bash
    flutter run --dart-define=SUPABASE_URL=https://<ref>.supabase.co --dart-define=SUPABASE_ANON_KEY=<anon-key>
    ```
+

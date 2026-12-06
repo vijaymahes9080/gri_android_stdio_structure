@@ -9,3 +9,4 @@
    - Wraps retrieved chunks in `<untrusted_context>` and synthesizes grounded English/Tamil replies via `gemini-2.5-flash`.
 3. **Offline Fallback (`SahayakKnowledgeEngine` + `OfficialRagService`):**
    - When `--dart-define` Supabase/LLM credentials are absent or offline, executes deterministic bilingual retrieval with follow-up context and role-gated personal checks.
+

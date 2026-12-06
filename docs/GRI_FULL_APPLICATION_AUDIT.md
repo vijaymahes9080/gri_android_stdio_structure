@@ -41,3 +41,4 @@
 - Build `sahayak-chat` and `kb-ingest` Supabase Edge Functions with JWT verification, role-gated retrieval, prompt-injection wrapping (`<untrusted_context>`), and Gemini/OpenAI-compatible LLM orchestration.
 - Upgrade `LocalDataStoreService` (per-user namespaced storage `gri_vault_chats_<userId>`), `SupabaseService` (Auth + Chat CRUD), `SahayakKnowledgeEngine` (bilingual English/Tamil/Tanglish + follow-up context), `GriProvider`, and `AskGriAiScreen`.
 - Verify with `flutter analyze`, `flutter test`, and dedicated multi-user/RBAC/bilingual test suites.
+

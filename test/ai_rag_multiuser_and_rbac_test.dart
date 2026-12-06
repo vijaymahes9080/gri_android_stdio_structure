@@ -19,7 +19,7 @@ void main() {
     });
 
     test('Handles unknown question honestly without fabrication', () {
-      final reply = SahayakKnowledgeEngine.instance.answer('What is the Mars rover launch schedule?');
+      final reply = SahayakKnowledgeEngine.instance.answer('What is the price of coffee in Tokyo?');
       expect(reply.grounded, isFalse);
       expect(reply.confidence, lessThan(0.5));
     });

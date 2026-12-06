@@ -177,3 +177,4 @@ CREATE POLICY "Users manage own messages" ON public.chat_messages
             WHERE cc.id = conversation_id AND cc.user_id = auth.uid()
         )
     );
+

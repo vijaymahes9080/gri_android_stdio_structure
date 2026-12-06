@@ -4,3 +4,4 @@
 - **Prompt Injection Defense:** Both `sahayak-chat` Edge Function and `SahayakKnowledgeEngine` block instruction-override patterns and wrap retrieved context in `<untrusted_context>`.
 - **Credential Hygiene:** No `GEMINI_API_KEY` or `SUPABASE_SERVICE_ROLE_KEY` is stored in Flutter code; `clearSensitiveChatOnLogout()` wipes in-memory chat state on logout.
 - **Unverified Live Boundary:** Live remote Supabase RLS penetration testing requires active `--dart-define` cloud credentials.
+
