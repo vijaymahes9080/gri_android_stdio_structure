@@ -245,4 +245,41 @@ void main() {
       expect(reply.grounded, isFalse);
     });
   });
+
+  group('Honest refusal for unknown questions', () {
+    test('out-of-scope question says it does not know and will not guess', () {
+      final reply = ask('What is the capital of France?');
+      expect(reply.grounded, isFalse);
+      expect(reply.text.toLowerCase(), contains("don't know"));
+      expect(reply.text.toLowerCase(), contains("won't guess"));
+    });
+
+    test('bonafide certificate process is not guessed', () {
+      final reply = ask('How to get a bonafide certificate?');
+      expect(reply.grounded, isFalse);
+      expect(reply.text.toLowerCase(), contains('bonafide'));
+      expect(reply.text.toLowerCase(), isNot(contains('e-sanad')));
+    });
+
+    test('identity questions are answered, not refused', () {
+      final reply = ask('Who are you?');
+      expect(reply.grounded, isTrue);
+      expect(reply.text, contains('GRI-Sahayak'));
+    });
+
+    test('capability questions list supported topics', () {
+      final reply = ask('What can you do?');
+      expect(reply.grounded, isTrue);
+      expect(reply.text.toLowerCase(), contains('admissions'));
+    });
+
+    test('Tamil refusal states the answer is not known', () {
+      final tamil = SahayakKnowledgeEngine.instance.answer(
+        'What is the capital of France?',
+        preferredLanguage: 'ta',
+      );
+      expect(tamil.grounded, isFalse);
+      expect(tamil.text, contains('தெரியவில்லை'));
+    });
+  });
 }

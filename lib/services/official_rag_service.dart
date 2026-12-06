@@ -373,6 +373,24 @@ class OfficialRagService {
       }
     }
 
+    // Bonafide / conduct certificates are issued by the office and the
+    // verified dataset has no step-by-step process. Refuse honestly instead of
+    // reusing the degree-verification answer.
+    if (hasAny(['bonafide', 'bona fide'])) {
+      return RagResult(
+        text: _withSources(
+          'I do not know the exact official process for a bonafide certificate, '
+          'so I will not guess. Student certificates are issued by the '
+          'university office — please confirm the steps on the official '
+          'contact/administration page or contact the office directly.',
+          [_source(VerifiedInstitution.contactUrl)],
+        ),
+        sources: [_source(VerifiedInstitution.contactUrl)],
+        grounded: false,
+        confidence: 0.35,
+      );
+    }
+
     // Certificate verification is a distinct intent; a bare "certificate"
     // must not select a certificate-named skill programme.
     if (hasAny([

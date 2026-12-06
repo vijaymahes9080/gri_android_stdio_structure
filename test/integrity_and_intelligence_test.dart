@@ -312,7 +312,7 @@ void main() {
       final reply = SahayakKnowledgeEngine.instance.answer('quantum flux capacitor bwipop');
       expect(reply.grounded, isFalse);
       expect(reply.sources, isEmpty);
-      expect(reply.text, contains('do not have a verified institutional answer'));
+      expect(reply.text, contains("don't know the answer"));
     });
 
     test('Current circulars outrank static knowledge when relevant', () {

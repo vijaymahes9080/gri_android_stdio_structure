@@ -343,6 +343,37 @@ class SahayakKnowledgeEngine {
       );
     }
 
+    // Identity / capability questions are about the assistant itself, so they
+    // get a direct answer instead of the out-of-scope refusal.
+    final identityQuery = RetrievalText.containsAny(q, const [
+          'who are you', 'what is your name', 'whats your name', 'your name',
+          'what can you do', 'how can you help', 'about yourself',
+          'introduce yourself', 'are you human', 'are you a human',
+        ]) ||
+        (RetrievalText.tokens(q).length == 1 &&
+            RetrievalText.containsTerm(q, 'help'));
+    if (identityQuery) {
+      return SahayakReply(
+        text: wantTamil
+            ? 'நான் GRI-Sahayak, காந்திகிராம் கிராமிய பல்கலைக்கழகத்தின் '
+                'அதிகாரப்பூர்வ மெய்நிகர் உதவியாளர். சேர்க்கை, தேர்வுகள்/ஹால் '
+                'டிக்கெட், வருகை விதிகள், சான்றிதழ் சரிபார்ப்பு, விடுதிகள், '
+                'போக்குவரத்து, நூலகம், கல்வி உதவித்தொகை, NAAC/NIRF தரவு, '
+                'ராகிங் தடுப்பு பற்றிய சரிபார்க்கப்பட்ட கேள்விகளுக்கு '
+                'பதிலளிப்பேன். GRI சாராத பொதுவான அல்லது தனிப்பட்ட '
+                'கேள்விகளுக்கு பதிலளிக்க மாட்டேன்.'
+            : 'I am GRI-Sahayak, the official assistant for The Gandhigram '
+                'Rural Institute. I answer verified questions about admissions, '
+                'examinations and hall tickets, attendance rules, certificate '
+                'verification, hostels, transport, library, scholarships, '
+                'NAAC/NIRF data and anti-ragging policy. I do not answer '
+                'general knowledge or personal questions outside GRI.',
+        sources: const [],
+        grounded: true,
+        confidence: 0.9,
+      );
+    }
+
     // Role-gated personal records (attendance, hall ticket, CGPA/marks).
     final asksAttendance = RetrievalText.containsAny(q, const [
       'my attendance', 'my hall ticket', 'my attendance percentage',
@@ -572,12 +603,13 @@ class SahayakKnowledgeEngine {
   SahayakReply _fallbackReply() {
     return const SahayakReply(
       text:
-          'I do not have a verified institutional answer for that yet. I can '
-          'ground my replies in admissions, examinations and hall tickets, '
-          'attendance rules, certificate verification, hostels, transport, '
-          'library, scholarships, NIRF/NAAC data and anti-ragging policy. For '
-          'anything outside that scope please use the Official Portals '
-          'gateway or the university site.',
+          "I don't know the answer to that, and I won't guess. I can only give "
+          'verified information about The Gandhigram Rural Institute — '
+          'admissions, examinations and hall tickets, attendance rules, '
+          'certificate verification, hostels, transport, library, '
+          'scholarships, NAAC/NIRF data and anti-ragging policy. For anything '
+          'else, please use the Official Portals gateway or the university '
+          'website.',
       grounded: false,
       confidence: 0.35,
     );
@@ -586,12 +618,13 @@ class SahayakKnowledgeEngine {
   SahayakReply _fallbackReplyTamil() {
     return const SahayakReply(
       text:
-          'இந்தக் கேள்விக்கு என்னிடம் சரிபார்க்கப்பட்ட தகவல் இல்லை. சேர்க்கை, '
-          'தேர்வுகள், ஹால் டிக்கெட், வருகை விதிகள், சான்றிதழ் சரிபார்ப்பு, '
-          'விடுதிகள், போக்குவரத்து, நூலகம், கல்வி உதவித்தொகை, NIRF/NAAC '
-          'தரவு மற்றும் ராகிங் தடுப்புக் கொள்கை பற்றி பதிலளிக்க முடியும். '
-          'இவற்றுக்கு அப்பாற்பட்ட விஷயங்களுக்கு அதிகாரப்பூர்வ இணையதளத்தைப் '
-          'பயன்படுத்தவும்.',
+          'அந்தக் கேள்விக்கான பதில் எனக்குத் தெரியவில்லை; நான் ஊகிக்க '
+          'மாட்டேன். காந்திகிராம் கிராமிய பல்கலைக்கழகம் பற்றிய '
+          'சரிபார்க்கப்பட்ட தகவல்களை மட்டுமே — சேர்க்கை, தேர்வுகள்/ஹால் '
+          'டிக்கெட், வருகை விதிகள், சான்றிதழ் சரிபார்ப்பு, விடுதிகள், '
+          'போக்குவரத்து, நூலகம், கல்வி உதவித்தொகை, NAAC/NIRF தரவு, ராகிங் '
+          'தடுப்பு — வழங்க முடியும். மற்ற விஷயங்களுக்கு அதிகாரப்பூர்வ '
+          'இணையதளத்தைப் பயன்படுத்தவும்.',
       grounded: false,
       confidence: 0.35,
     );
