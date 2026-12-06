@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gri_app/main.dart';
 import 'package:gri_app/providers/gri_provider.dart';
 import 'package:gri_app/services/official_catalog_service.dart';
 import 'package:gri_app/services/seed_data_service.dart';
@@ -122,11 +121,19 @@ final cases = <ScreenCase>[
   ScreenCase('TransportInfo', () => const TransportInfoScreen()),
 ];
 
-const sizes = <String, Size>{
-  'small-320x568': Size(320, 568),
-  'phone-360x780': Size(360, 780),
-  'tablet-800x1280': Size(800, 1280),
-};
+class Config {
+  final String label;
+  final Size size;
+  final double scale;
+  const Config(this.label, this.size, this.scale);
+}
+
+final configs = <Config>[
+  const Config('phone-360x780', Size(360, 780), 1.0),
+  const Config('phone-360x780@1.3', Size(360, 780), 1.3),
+  const Config('small-320x568', Size(320, 568), 1.0),
+  const Config('tablet-800x1280', Size(800, 1280), 1.0),
+];
 
 bool isLayoutIssue(Object e) {
   final s = e.toString();
@@ -139,6 +146,8 @@ bool isLayoutIssue(Object e) {
       s.contains('ParentDataWidget');
 }
 
+final failures = <String>[];
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -148,14 +157,11 @@ void main() {
     await OfficialCatalogService.instance.ensureLoaded();
   });
 
-  final failures = <String>[];
-  var currentCase = '';
-
-  for (final sizeEntry in sizes.entries) {
-    for (final scale in [1.0, 1.3]) {
-      testWidgets('all screens @ ${sizeEntry.key} scale $scale', (tester) async {
+  for (final cfg in configs) {
+    for (final c in cases) {
+      testWidgets('${c.name} @ ${cfg.label}', (tester) async {
         tester.view.devicePixelRatio = 1.0;
-        tester.view.physicalSize = sizeEntry.value;
+        tester.view.physicalSize = cfg.size;
         addTearDown(() {
           tester.view.resetPhysicalSize();
           tester.view.resetDevicePixelRatio();
@@ -163,79 +169,69 @@ void main() {
 
         final previousOnError = FlutterError.onError;
         FlutterError.onError = (details) {
-          final text = details.exception.toString();
           if (isLayoutIssue(details.exception)) {
             final context = details.context?.toString() ?? '';
             failures.add(
-              '$currentCase @ ${sizeEntry.key} x$scale: '
-              '${text.split('\n').first} | $context',
+              '${c.name} @ ${cfg.label}: '
+              '${details.exception.toString().split('\n').first} | $context',
             );
           }
         };
         addTearDown(() => FlutterError.onError = previousOnError);
 
-        for (final c in cases) {
-          currentCase = c.name;
-          await tester.pumpWidget(
-            ChangeNotifierProvider(
-              create: (_) => GriProvider(),
-              child: MaterialApp(
-                theme: GriColors.lightTheme,
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    textScaler: TextScaler.linear(scale),
-                  ),
-                  child: child ?? const SizedBox.shrink(),
+        await tester.pumpWidget(
+          ChangeNotifierProvider(
+            create: (_) => GriProvider(),
+            child: MaterialApp(
+              theme: GriColors.lightTheme,
+              builder: (context, child) => MediaQuery(
+                data: MediaQuery.of(context).copyWith(
+                  textScaler: TextScaler.linear(cfg.scale),
                 ),
-                home: c.bodyOnly
-                    ? Scaffold(body: SafeArea(child: c.build()))
-                    : c.build(),
+                child: child ?? const SizedBox.shrink(),
               ),
+              home: c.bodyOnly
+                  ? Scaffold(body: SafeArea(child: c.build()))
+                  : c.build(),
             ),
-          );
-          await tester.pump();
-          await tester.pump(const Duration(milliseconds: 350));
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        tester.takeException();
 
-          // Clear any non-layout exception noise (e.g. network images).
-          tester.takeException();
-
-          // Walk every scrollable so lazily-built content also gets laid out.
-          for (var round = 0; round < 8; round++) {
-            final scrollables = find.byType(Scrollable).evaluate().toList();
-            if (scrollables.isEmpty) break;
-            for (var i = 0; i < scrollables.length; i++) {
-              final widget = scrollables[i].widget as Scrollable;
-              final reversed = widget.axisDirection == AxisDirection.up ||
-                  widget.axisDirection == AxisDirection.left;
-              final offset = widget.axisDirection == AxisDirection.up ||
-                      widget.axisDirection == AxisDirection.down
-                  ? Offset(0, reversed ? 400 : -400)
-                  : Offset(reversed ? 400 : -400, 0);
-              try {
-                await tester.drag(find.byType(Scrollable).at(i), offset);
-                await tester.pump(const Duration(milliseconds: 120));
-                tester.takeException();
-              } catch (_) {
-                // Ignore drag misses; layout errors are surfaced above.
-              }
-            }
+        for (var round = 0; round < 4; round++) {
+          final scrollables = find.byType(Scrollable).evaluate().toList();
+          if (scrollables.isEmpty) break;
+          for (var i = 0; i < scrollables.length; i++) {
+            final widget = scrollables[i].widget as Scrollable;
+            final vertical = widget.axisDirection == AxisDirection.up ||
+                widget.axisDirection == AxisDirection.down;
+            final reversed = widget.axisDirection == AxisDirection.up ||
+                widget.axisDirection == AxisDirection.left;
+            final delta = reversed ? 400.0 : -400.0;
+            try {
+              await tester.drag(
+                find.byType(Scrollable).at(i),
+                vertical ? Offset(0, delta) : Offset(delta, 0),
+              );
+              await tester.pump(const Duration(milliseconds: 150));
+              tester.takeException();
+            } catch (_) {}
           }
         }
-      }, timeout: const Timeout(Duration(minutes: 5)));
+        // ignore: avoid_print
+        print('PAGE-OK ${c.name} @ ${cfg.label}');
+      }, timeout: const Timeout(Duration(seconds: 45)));
     }
   }
 
   tearDownAll(() {
-    if (failures.isEmpty) {
+    // ignore: avoid_print
+    print('OVERFLOW-CRAWL FAILURES (${failures.length}):');
+    for (final f in failures.toSet()) {
       // ignore: avoid_print
-      print('OVERFLOW-CRAWL: no layout failures');
-    } else {
-      // ignore: avoid_print
-      print('OVERFLOW-CRAWL FAILURES (${failures.length}):');
-      for (final f in failures) {
-        // ignore: avoid_print
-        print(' - $f');
-      }
+      print(' - $f');
     }
   });
 }

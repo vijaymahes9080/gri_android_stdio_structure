@@ -522,15 +522,19 @@ class OfficialPortalsGatewayScreen extends StatelessWidget {
                           children: [
                             Icon(Icons.group, size: 12, color: isDark ? GriColors.darkOnSurfaceVariant : Colors.grey),
                             const SizedBox(width: 4),
-                            Text(
-                              portal.audience,
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                color: isDark ? GriColors.darkOnSurfaceVariant : Colors.grey.shade700,
-                                fontWeight: FontWeight.w500,
+                            Expanded(
+                              child: Text(
+                                portal.audience,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  color: isDark ? GriColors.darkOnSurfaceVariant : Colors.grey.shade700,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             Text(
                               "Launch Portal",
                               style: TextStyle(fontSize: 11, color: portal.color, fontWeight: FontWeight.bold),

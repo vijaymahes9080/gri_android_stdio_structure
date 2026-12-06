@@ -36,6 +36,31 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
     _selectedCategory = widget.initialCategory ?? "All";
   }
 
+  /// Category chips are human labels ("Examinations", "CBCS Syllabus") while
+  /// the catalogue stores singular machine categories ("examination",
+  /// "syllabus"). Normalise and singularise both sides so a chip can never be
+  /// a guaranteed empty result.
+  static String _canonicalWord(String word) {
+    if (word.length > 4 && word.endsWith('ies')) {
+      return '${word.substring(0, word.length - 3)}y';
+    }
+    if (word.length > 3 && word.endsWith('s')) {
+      return word.substring(0, word.length - 1);
+    }
+    return word;
+  }
+
+  static Set<String> _terms(String value) {
+    const stop = {'and', 'of', 'the', 'for', 'a', 'an'};
+    return value
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .split(' ')
+        .where((word) => word.length > 1 && !stop.contains(word))
+        .map(_canonicalWord)
+        .toSet();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -55,9 +80,12 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
           module.contains(query) ||
           summary.contains(query);
 
+      final categoryTerms = _terms(_selectedCategory);
       final matchesCat = _selectedCategory == "All" ||
-          cat.contains(_selectedCategory.toLowerCase()) ||
-          module.contains(_selectedCategory.toLowerCase());
+          categoryTerms.isEmpty ||
+          categoryTerms.any(
+            _terms('$title $cat $module $summary').contains,
+          );
 
       return matchesQuery && matchesCat;
     }).toList();
@@ -279,7 +307,10 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                               ),
                             ],
                             const SizedBox(height: 5),
-                            Row(
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 if (isBundled)
                                   const GriStatusBadge(
@@ -293,7 +324,6 @@ class _DocumentVaultScreenState extends State<DocumentVaultScreen> {
                                     tone: GriStatusTone.info,
                                     dense: true,
                                   ),
-                                const SizedBox(width: 6),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
