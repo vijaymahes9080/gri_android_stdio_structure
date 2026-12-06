@@ -367,7 +367,10 @@ class _AdminDirectoryScreenState extends State<AdminDirectoryScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Row(
+                        Wrap(
+                          spacing: 2,
+                          runSpacing: 2,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
                             if (officer['email'] != null) ...[
                               InkWell(
