@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -199,6 +200,25 @@ void main() {
       // No fabricated village names or beneficiary statistics.
       expect(find.text('Gandhigram Village'), findsNothing);
       expect(find.textContaining('beneficiaries'), findsNothing);
+    });
+  });
+
+  group('Campus map asset', () {
+    test('ships a downscaled offline copy of the official map', () async {
+      expect(VerifiedInstitution.campusMapAsset, startsWith('assets/'));
+      final data = await rootBundle.load(VerifiedInstitution.campusMapAsset);
+      // The bundled copy must be a real image (the original remote PNG is
+      // ~4.9 MB; the downscaled copy is ~0.5 MB).
+      expect(data.lengthInBytes, greaterThan(1024));
+      expect(data.lengthInBytes, lessThan(4 * 1024 * 1024));
+    });
+
+    test('keeps the full-size official map URL for external opening', () {
+      expect(
+        VerifiedInstitution.campusMapImageUrl,
+        contains('ruraluniv.ac.in'),
+      );
+      expect(VerifiedInstitution.campusMapImageUrl, endsWith('.png'));
     });
   });
 }
